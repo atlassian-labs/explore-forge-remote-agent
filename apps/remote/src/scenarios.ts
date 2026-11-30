@@ -9,10 +9,12 @@ type ScenarioArtifact = {
   description?: string;
   metadata?: Record<string, unknown>;
   name?: string;
-  parts: { kind?: string; text?: string }[];
+  parts: { data?: unknown; kind?: string; mediaType?: string; text?: string }[];
 };
 
 export type ScenarioStep = {
+  // A2UI v0.9 messages, sent as one data part each after the message text.
+  a2ui?: unknown[];
   action?: "read" | "comment" | "mention" | "transition";
   append?: boolean;
   artifact?: ScenarioArtifact;

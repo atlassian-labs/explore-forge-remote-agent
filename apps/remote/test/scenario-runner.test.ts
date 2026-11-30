@@ -288,3 +288,102 @@ test("plays the rich simulated coding-agent lifecycle", async () => {
     assert.match(delivered, new RegExp(artifact));
   }
 });
+
+test("publishes an artifact data part with its media type", async () => {
+  const events: unknown[] = [];
+  const surface = [
+    {
+      version: "v0.9",
+      createSurface: { surfaceId: "demo", catalogId: "com.atlassian.ads/v0_9" },
+    },
+  ];
+  const runner = createScenarioRunner({
+    diagnostics: () => {},
+    scenarios: [
+      {
+        id: "a2ui-artifact",
+        default: true,
+        match: { contains: [] },
+        steps: [
+          {
+            event: "artifact-update",
+            artifact: {
+              artifactId: "surface",
+              parts: [{ mediaType: "application/json+a2ui", data: surface }],
+            },
+            lastChunk: true,
+          },
+          { event: "status-update", state: "completed" },
+        ],
+      },
+    ],
+  });
+
+  await runner.execute(
+    {
+      context: {},
+      contextId: "context-a2ui",
+      taskId: "task-a2ui",
+      userMessage: { parts: [] },
+    } as never,
+    { publish: (event: unknown) => events.push(event) } as never,
+  );
+
+  const part = (
+    events[0] as {
+      data?: { artifact?: { parts?: Record<string, unknown>[] } };
+    }
+  ).data?.artifact?.parts?.[0];
+  assert.equal(part?.mediaType, "application/json+a2ui");
+  assert.deepEqual(part?.content, { $case: "data", value: surface });
+});
+
+test("sends A2UI messages as tagged data parts after the text", async () => {
+  const events: unknown[] = [];
+  const create = { version: "v0.9", createSurface: { surfaceId: "s" } };
+  const update = { version: "v0.9", updateComponents: { surfaceId: "s" } };
+  const runner = createScenarioRunner({
+    diagnostics: () => {},
+    scenarios: [
+      {
+        id: "a2ui-message",
+        default: true,
+        match: { contains: [] },
+        steps: [
+          {
+            event: "status-update",
+            state: "completed",
+            message: "Pick one.",
+            a2ui: [create, update],
+          },
+        ],
+      },
+    ],
+  });
+
+  await runner.execute(
+    {
+      context: {},
+      contextId: "context-a2ui-message",
+      taskId: "task-a2ui-message",
+      userMessage: { parts: [] },
+    } as never,
+    { publish: (event: unknown) => events.push(event) } as never,
+  );
+
+  const parts = (
+    events[0] as {
+      data?: { status?: { message?: { parts?: Record<string, unknown>[] } } };
+    }
+  ).data?.status?.message?.parts;
+  assert.deepEqual(
+    parts?.map((part) => (part.content as { $case: string }).$case),
+    ["text", "data", "data"],
+  );
+  assert.deepEqual(parts?.[1]?.content, { $case: "data", value: create });
+  assert.deepEqual(parts?.[2]?.content, { $case: "data", value: update });
+  assert.deepEqual(parts?.[1]?.metadata, {
+    mimeType: "application/json+a2ui",
+    extensionUri: "https://a2ui.org/a2a-extension/a2ui/v0.9",
+  });
+});

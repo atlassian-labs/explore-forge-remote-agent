@@ -82,19 +82,31 @@ function agentMessage(
   taskId: string,
   contextId: string,
   text?: string,
+  a2ui: unknown[] = [],
 ): Message {
+  // Order matters to Jira: text first, then createSurface, then updates.
+  const textParts = text
+    ? [
+        {
+          content: { $case: "text" as const, value: text },
+          filename: "",
+          mediaType: "text/markdown",
+          metadata: {},
+        },
+      ]
+    : [];
+  const a2uiParts = a2ui.map((value) => ({
+    content: { $case: "data" as const, value },
+    filename: "",
+    mediaType: "application/json+a2ui",
+    metadata: {
+      mimeType: "application/json+a2ui",
+      extensionUri: "https://a2ui.org/a2a-extension/a2ui/v0.9",
+    },
+  }));
   return {
     role: Role.ROLE_AGENT,
-    parts: text
-      ? [
-          {
-            content: { $case: "text", value: text },
-            filename: "",
-            mediaType: "text/markdown",
-            metadata: {},
-          },
-        ]
-      : [],
+    parts: [...textParts, ...a2uiParts],
     messageId: crypto.randomUUID(),
     taskId,
     contextId,
@@ -111,12 +123,23 @@ function artifact(
     artifactId: step.artifactId,
     name: step.name ?? "",
     description: step.description ?? "",
-    parts: step.parts.map((part) => ({
-      content: { $case: "text", value: part.text ?? "" },
-      filename: "",
-      mediaType: "text/markdown",
-      metadata: {},
-    })),
+    parts: step.parts.map((part) =>
+      part.data !== undefined
+        ? {
+            // Structured part, e.g. A2UI messages (the A2UI A2A extension
+            // marks them with mediaType application/json+a2ui).
+            content: { $case: "data", value: part.data },
+            filename: "",
+            mediaType: part.mediaType ?? "application/json",
+            metadata: {},
+          }
+        : {
+            content: { $case: "text", value: part.text ?? "" },
+            filename: "",
+            mediaType: "text/markdown",
+            metadata: {},
+          },
+    ),
     metadata: step.metadata ?? {},
     extensions: [],
   };
@@ -456,7 +479,7 @@ export function createScenarioRunner({
         description: step.artifact.description,
         append: step.append === true,
         lastChunk: step.lastChunk === true,
-        parts: step.artifact.parts.map((part) => part.text ?? ""),
+        parts: step.artifact.parts.map((part) => part.text ?? part.data ?? ""),
       });
       return { kind: "continue" };
     }
@@ -660,7 +683,12 @@ export function createScenarioRunner({
     }
     const status = {
       state,
-      message: agentMessage(session.taskId, contextId, fill(step.message)),
+      message: agentMessage(
+        session.taskId,
+        contextId,
+        fill(step.message),
+        step.a2ui,
+      ),
       timestamp: new Date().toISOString(),
     };
     session.status = status;
@@ -673,6 +701,7 @@ export function createScenarioRunner({
       state: TaskState[state],
       waitForUserInput: step.waitForUserInput === true,
       message: fill(step.message) ?? "",
+      ...(step.a2ui ? { a2ui: step.a2ui } : {}),
     });
     diagnostics({
       event: "lifecycle",

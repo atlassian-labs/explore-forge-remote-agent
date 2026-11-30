@@ -20,6 +20,10 @@ modules:
           jsonRpcTransport:
             endpoint: a2a-json-rpc
             streaming: true
+          extensions:
+            - uri: https://a2ui.org/a2a-extension/a2ui/v0.9
+              description: A2UI
+              required: false
   # See: https://developer.atlassian.com/platform/forge/manifest-reference/endpoint
   endpoint:
     - key: a2a-json-rpc

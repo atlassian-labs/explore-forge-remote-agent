@@ -291,7 +291,17 @@ const agentCard: AgentCard = {
   ],
   provider: undefined,
   version: "1.0.0",
-  capabilities: { extensions: [], streaming: true },
+  capabilities: {
+    extensions: [
+      {
+        uri: "https://a2ui.org/a2a-extension/a2ui/v0.9",
+        description: "A2UI",
+        required: false,
+        params: undefined,
+      },
+    ],
+    streaming: true,
+  },
   securitySchemes: {},
   securityRequirements: [],
   defaultInputModes: ["text/plain"],
