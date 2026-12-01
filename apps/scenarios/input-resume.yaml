@@ -13,5 +13,6 @@ steps:
     message: "**Thanks, starting work with the confirmed target environment.**"
   - event: status-update
     state: completed
+    delayMs: 3000
     message: "**Completed the requested work for the confirmed target environment.**"
     final: true
