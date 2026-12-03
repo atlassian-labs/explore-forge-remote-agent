@@ -387,3 +387,48 @@ test("sends A2UI messages as tagged data parts after the text", async () => {
     extensionUri: "https://a2ui.org/a2a-extension/a2ui/v0.9",
   });
 });
+
+test("sends the state reason as status message metadata", async () => {
+  const events: unknown[] = [];
+  const runner = createScenarioRunner({
+    diagnostics: () => {},
+    scenarios: [
+      {
+        id: "state-reason",
+        default: true,
+        match: { contains: [] },
+        steps: [
+          {
+            event: "status-update",
+            state: "input-required",
+            stateReason: { code: "REPO_SELECTION_REQUIRED" },
+            message: "Which repository?",
+            waitForUserInput: true,
+          },
+        ],
+      },
+    ],
+  });
+
+  await runner.execute(
+    {
+      context: {},
+      contextId: "context-state-reason",
+      taskId: "task-state-reason",
+      userMessage: { parts: [] },
+    } as never,
+    { publish: (event: unknown) => events.push(event) } as never,
+  );
+
+  const message = (
+    events[0] as {
+      data?: { status?: { message?: { metadata?: unknown } } };
+    }
+  ).data?.status?.message;
+  assert.deepEqual(message?.metadata, {
+    "https://atlassian.com/a2a/ext/state-reason/v1": {
+      code: "REPO_SELECTION_REQUIRED",
+      retryable: false,
+    },
+  });
+});

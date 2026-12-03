@@ -78,11 +78,15 @@ const taskStates: Record<string, TaskState> = {
   unknown: TaskState.TASK_STATE_UNSPECIFIED,
 };
 
+// Temporary placeholder URI, same as the Forge manifest extension.
+const STATE_REASON_EXTENSION_URI = "https://atlassian.com/a2a/ext/state-reason/v1";
+
 function agentMessage(
   taskId: string,
   contextId: string,
   text?: string,
   a2ui: unknown[] = [],
+  stateReason?: ScenarioStep["stateReason"],
 ): Message {
   // Order matters to Jira: text first, then createSurface, then updates.
   const textParts = text
@@ -110,7 +114,15 @@ function agentMessage(
     messageId: crypto.randomUUID(),
     taskId,
     contextId,
-    metadata: {},
+    metadata: stateReason
+      ? {
+          [STATE_REASON_EXTENSION_URI]: {
+            code: stateReason.code,
+            retryable: stateReason.retryable ?? false,
+            ...(stateReason.details ? { details: stateReason.details } : {}),
+          },
+        }
+      : {},
     extensions: [],
     referenceTaskIds: [],
   };
@@ -688,6 +700,7 @@ export function createScenarioRunner({
         contextId,
         fill(step.message),
         step.a2ui,
+        step.stateReason,
       ),
       timestamp: new Date().toISOString(),
     };
@@ -702,6 +715,7 @@ export function createScenarioRunner({
       waitForUserInput: step.waitForUserInput === true,
       message: fill(step.message) ?? "",
       ...(step.a2ui ? { a2ui: step.a2ui } : {}),
+      ...(step.stateReason ? { stateReason: step.stateReason.code } : {}),
     });
     diagnostics({
       event: "lifecycle",
