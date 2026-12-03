@@ -13,6 +13,9 @@ steps:
     delayMs: 500
   - event: status-update
     state: input-required
+    stateReason:
+      code: PLAN_APPROVAL_REQUIRED
+      retryable: false
     message: "### Delivery plan ready for approval\n\n#### Goal\nMake valid renewed sessions pass login validation.\n\n#### Scope\n- Inspect the session restore and token refresh path\n- Add regression coverage for renewed and expired sessions\n- Preserve existing rejection and audit behavior\n\n#### Guardrails\n- Keep the change scoped to session lifecycle behavior\n- Run focused authentication tests, static analysis, and security checks\n\n#### Success criteria\nA renewed session is accepted, an expired session is rejected, and existing logout behavior remains unchanged.\n\nReply **Approve delivery plan** to begin repository analysis, or provide constraints to revise the plan."
     waitForUserInput: true
   - event: status-update
@@ -21,6 +24,9 @@ steps:
     delayMs: 500
   - event: status-update
     state: input-required
+    stateReason:
+      code: PLAN_APPROVAL_REQUIRED
+      retryable: false
     message: "### Repository assessment\n\n#### Evidence\n- `restoreSession` validates the session before awaiting token refresh\n- Existing regression coverage rejects expired sessions but does not cover renewed sessions\n- The rejection and audit paths are centralized in `validateSession`\n\n#### Hypothesis\nA renewed token is not visible to validation because the stale session is validated before refresh completes.\n\n#### Technical approach\n1. Await token refresh before validation\n2. Reuse the existing validation and audit paths\n3. Add renewed-session and expired-session regression tests\n\n#### Expected impact\nRenewed sessions can complete login without changing invalid-session rejection behavior.\n\n### Technical approach ready for approval\n\nReply **Approve technical approach** to implement and verify this change, or provide revisions."
     waitForUserInput: true
   - event: status-update

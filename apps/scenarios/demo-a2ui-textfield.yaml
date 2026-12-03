@@ -1,0 +1,63 @@
+# A2UI TextField scenario, modelled on input-resume: asks for the target
+# environment before work begins, using a single `TextField` from @atlaskit/a2ui-catalog. The catalog has no TextField `onSubmit`, so a
+# Submit `Button` dispatches the `environmentSubmitted` event with the value.
+# A chat reply also resumes the task. The dropdown variant is demo-a2ui-dropdown.
+# Trigger with "a2ui textfield demo" ("show a2ui ..." would match demo-a2ui first).
+# Same caveats as demo-a2ui: needs the A2UI A2A extension in the Forge manifest,
+# and the capability/header checks are not enforced here yet.
+id: demo-a2ui-textfield
+match:
+  contains:
+    - "a2ui textfield demo"
+steps:
+  - event: status-update
+    state: input-required
+    stateReason:
+      code: CLARIFICATION_REQUIRED
+      retryable: false
+    waitForUserInput: true
+    message: "**Input required: please confirm the target environment before I begin work.**"
+    a2ui:
+      - version: v0.9
+        createSurface:
+          surfaceId: simulator-environment-demo
+          catalogId: com.atlassian.agentic-jira/v0_9/v1
+      - version: v0.9
+        updateComponents:
+          surfaceId: simulator-environment-demo
+          components:
+            - id: root
+              component: Column
+              gap: 16
+              children:
+                - environment
+                - submit
+            - id: environment
+              component: TextField
+              label: Target environment
+              variant: shortText
+              placeholder: For example, staging
+              value: { path: /environment/name }
+            - { id: submit-label, component: Text, text: Submit }
+            - id: submit
+              component: Button
+              variant: primary
+              child: submit-label
+              action:
+                event:
+                  name: environmentSubmitted
+                  context:
+                    environment: { path: /environment/name }
+      - version: v0.9
+        updateDataModel:
+          surfaceId: simulator-environment-demo
+          path: /environment/name
+          value: ""
+  - event: status-update
+    state: working
+    message: "**Thanks, starting work with the confirmed target environment.**"
+  - event: status-update
+    state: completed
+    delayMs: 3000
+    message: "**Completed the requested work for the confirmed target environment.**"
+    final: true

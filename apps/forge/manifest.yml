@@ -24,6 +24,10 @@ modules:
             - uri: https://a2ui.org/a2a-extension/a2ui/v0.9
               description: A2UI
               required: false
+            # The state-reason extension name is a temporary placeholder and is not settled.
+            - uri: https://atlassian.com/a2a/ext/state-reason/v1
+              description: Agent session state reason
+              required: false
   # See: https://developer.atlassian.com/platform/forge/manifest-reference/endpoint
   endpoint:
     - key: a2a-json-rpc

@@ -1,0 +1,58 @@
+# A2UI dropdown scenario, modelled on input-resume: asks for the target
+# environment before work begins, using a single `MultipleChoice` dropdown
+# (Env1-Env5) from @atlaskit/a2ui-catalog, same shape as demo-a2ui. Picking an
+# option fires `onChange`, which resumes the task; a chat reply also works.
+# The TextField variant is demo-a2ui-textfield.
+# Trigger with "a2ui dropdown demo" ("show a2ui ..." would match demo-a2ui first).
+# Same caveats as demo-a2ui: needs the A2UI A2A extension in the Forge manifest,
+# and the capability/header checks are not enforced here yet.
+id: demo-a2ui-dropdown
+match:
+  contains:
+    - "a2ui dropdown demo"
+steps:
+  - event: status-update
+    state: input-required
+    stateReason:
+      code: CLARIFICATION_REQUIRED
+      retryable: false
+    waitForUserInput: true
+    message: "**Input required: please confirm the target environment before I begin work.**"
+    a2ui:
+      - version: v0.9
+        createSurface:
+          surfaceId: simulator-environment-demo
+          catalogId: com.atlassian.agentic-jira/v0_9/v1
+      - version: v0.9
+        updateComponents:
+          surfaceId: simulator-environment-demo
+          components:
+            - id: root
+              component: MultipleChoice
+              label: Target environment
+              placeholder: Choose an environment
+              options:
+                - { label: Env1, value: env1 }
+                - { label: Env2, value: env2 }
+                - { label: Env3, value: env3 }
+                - { label: Env4, value: env4 }
+                - { label: Env5, value: env5 }
+              value: { path: /environment/name }
+              onChange:
+                event:
+                  name: environmentSelected
+                  context:
+                    environment: { path: /environment/name }
+      - version: v0.9
+        updateDataModel:
+          surfaceId: simulator-environment-demo
+          path: /environment/name
+          value: []
+  - event: status-update
+    state: working
+    message: "**Thanks, starting work with the confirmed target environment.**"
+  - event: status-update
+    state: completed
+    delayMs: 3000
+    message: "**Completed the requested work for the confirmed target environment.**"
+    final: true

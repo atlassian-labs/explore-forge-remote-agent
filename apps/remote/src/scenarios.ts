@@ -25,6 +25,13 @@ export type ScenarioStep = {
   message?: string;
   result?: "simulated" | "auth-required" | "rejected" | "failed";
   real?: boolean;
+  // Sent on the status message as metadata under the state-reason extension
+  // URI (declared in the Forge manifest), e.g. on `input-required` steps.
+  stateReason?: {
+    code: string;
+    retryable?: boolean;
+    details?: Record<string, unknown>;
+  };
   state?: string;
   showConclusionBeforeCompletion?: boolean;
   timeoutMs?: number;

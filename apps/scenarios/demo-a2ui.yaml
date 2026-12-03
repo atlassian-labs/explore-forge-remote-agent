@@ -13,6 +13,9 @@ match:
 steps:
   - event: status-update
     state: input-required
+    stateReason:
+      code: CLARIFICATION_REQUIRED
+      retryable: false
     waitForUserInput: true
     message: "What should I work on first? Pick one below, or reply in chat."
     a2ui:
@@ -45,6 +48,9 @@ steps:
           value: []
   - event: status-update
     state: input-required
+    stateReason:
+      code: TOOL_APPROVAL_REQUIRED
+      retryable: false
     waitForUserInput: true
     message: "I'd like to run this tool. Allow it, or reply with `allow` or `reject`."
     a2ui:

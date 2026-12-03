@@ -22,6 +22,9 @@ steps:
           text: "Plan the checkout redesign once guest-checkout support is clarified."
   - event: status-update
     state: input-required
+    stateReason:
+      code: CLARIFICATION_REQUIRED
+      retryable: false
     message: "**Input required: the work item doesn't say whether guest checkout must be supported. Please clarify the acceptance criteria before I continue.**"
     waitForUserInput: true
     delayMs: 1000
