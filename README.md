@@ -107,6 +107,7 @@ The bundled simulator then selects a YAML scenario from the incoming task contex
 - **Choose a module:** [Rovo Agents vs Remote Agent Connectors](docs/explanation/rovo-agent-vs-agent-connector.md)
 - **Understand the architecture:** [How a Jira Remote Agent Connector Works](docs/explanation/rovo-agent-connector.md)
 - **Choose task delivery:** [Polling vs Streaming](docs/explanation/polling-vs-streaming.md)
+- **Connect a coding agent:** [Connect Your Coding Agent to Jira](docs/how-to-guides/connect-your-coding-agent-to-jira.md)
 - **Troubleshoot FIT validation:** [Diagnose a FIT Auth Failure](docs/how-to-guides/diagnose-fit-auth-failures.md)
 - **Run live streaming checks:** [Jira streaming lifecycle smoke suite](docs/how-to-guides/run-jira-streaming-lifecycle-smoke-suite.md)
 - **Look up behavior:** [A2A compatibility](docs/reference/jira-remote-agent-a2a-compatibility.md)
