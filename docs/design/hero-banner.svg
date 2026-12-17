@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="title">Rovo Agent Connector</title>
+  <desc id="desc">A Jira work item is handed to a Forge app, which forwards the request to a remote service where a robot agent does the work.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0747A6"/>
+      <stop offset="1" stop-color="#6554C0"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#FFFFFF"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="300" rx="16" fill="url(#bg)"/>
+
+  <!-- Decorative background shapes -->
+  <circle cx="880" cy="40" r="120" fill="#FFFFFF" opacity="0.06"/>
+  <circle cx="60" cy="280" r="90" fill="#FFFFFF" opacity="0.06"/>
+  <circle cx="480" cy="330" r="140" fill="#FFFFFF" opacity="0.05"/>
+
+  <text x="480" y="52" text-anchor="middle" font-size="26" font-weight="700" fill="#FFFFFF">Rovo Agent Connector</text>
+  <text x="480" y="76" text-anchor="middle" font-size="14" fill="#DEEBFF">Bring your own agent to Jira</text>
+
+  <!-- Jira work item card -->
+  <g transform="translate(60 120)">
+    <rect width="200" height="120" rx="12" fill="#FFFFFF"/>
+    <rect x="16" y="18" width="22" height="22" rx="5" fill="#4BADE8"/>
+    <path d="M22 29 L26 33 L33 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="48" y="23" width="110" height="12" rx="6" fill="#172B4D"/>
+    <rect x="16" y="58" width="168" height="8" rx="4" fill="#DFE1E6"/>
+    <rect x="16" y="76" width="130" height="8" rx="4" fill="#DFE1E6"/>
+    <rect x="16" y="94" width="64" height="16" rx="8" fill="#DEEBFF"/>
+    <text x="48" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#0747A6">TO DO</text>
+  </g>
+  <text x="160" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Jira work item</text>
+
+  <!-- Arrow 1 -->
+  <line x1="272" y1="180" x2="368" y2="180" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- Forge app: hexagon -->
+  <g transform="translate(380 114)">
+    <path d="M100 0 L190 34 L190 98 L100 132 L10 98 L10 34 Z" fill="#FFFFFF"/>
+    <path d="M100 26 L152 48 L100 70 L48 48 Z" fill="#0052CC"/>
+    <path d="M48 56 L96 78 L96 108 L48 86 Z" fill="#4C9AFF"/>
+    <path d="M152 56 L104 78 L104 108 L152 86 Z" fill="#0747A6"/>
+  </g>
+  <text x="480" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Forge app</text>
+
+  <!-- Arrow 2 -->
+  <line x1="580" y1="180" x2="676" y2="180" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- Remote agent: robot -->
+  <g transform="translate(700 104)">
+    <circle cx="100" cy="14" r="9" fill="#FFAB00"/>
+    <rect x="96" y="22" width="8" height="20" fill="#FFFFFF"/>
+    <rect x="30" y="60" width="14" height="44" rx="7" fill="#FFFFFF" opacity="0.85"/>
+    <rect x="156" y="60" width="14" height="44" rx="7" fill="#FFFFFF" opacity="0.85"/>
+    <rect x="48" y="42" width="104" height="88" rx="22" fill="#FFFFFF"/>
+    <circle cx="80" cy="76" r="11" fill="#6554C0"/>
+    <circle cx="120" cy="76" r="11" fill="#6554C0"/>
+    <circle cx="83" cy="73" r="3.5" fill="#FFFFFF"/>
+    <circle cx="123" cy="73" r="3.5" fill="#FFFFFF"/>
+    <rect x="76" y="102" width="48" height="10" rx="5" fill="#00B8D9"/>
+  </g>
+  <text x="800" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Remote agent</text>
+</svg>

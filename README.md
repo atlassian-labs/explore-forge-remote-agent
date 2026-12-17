@@ -1,5 +1,7 @@
 # Rovo Agent Connector reference implementation
 
+![Rovo Agent Connector: a Jira work item flows through a Forge app to a remote agent](docs/design/hero-banner.svg)
+
 A minimal, runnable reference implementation of the Forge
 [`rovo:agentConnector`](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent-connector/)
 module for Jira.
