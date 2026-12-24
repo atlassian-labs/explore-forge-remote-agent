@@ -4,7 +4,7 @@ Thank you for considering a contribution to this project!
 Pull requests, issues and comments are welcome.
 For pull requests, please:
 
-- Add tests for new features and bug fixes
+- Write tests first; see [Test-driven development](#test-driven-development)
 - Follow the existing style
 - Separate unrelated changes into multiple pull requests
 
@@ -25,3 +25,27 @@ and the individual CLA is for those contributing as an individual.
 
 - [CLA for corporate contributors](https://opensource.atlassian.com/corporate)
 - [CLA for individuals](https://opensource.atlassian.com/individual)
+
+## Test-driven development
+
+This project works test-first.
+For every new feature and bug fix:
+
+1. **Red:** write or change a test that describes the behavior you want.
+   Run it and confirm that it fails for the reason you expect,
+   not because of a typo or a missing import.
+2. **Green:** write the smallest change that makes the test pass.
+3. **Refactor:** tidy the code and the test while the suite stays green.
+
+Keep each cycle small:
+one A2A behavior, one scenario step type, or one script option.
+For a bug fix, the first test reproduces the bug.
+
+Tests live next to the code they cover:
+
+- remote behavior in `apps/remote/test/*.test.ts`,
+  run with `npm test` or `npm run test:watch`
+- script behavior in `test/*.test.sh`,
+  run with `npm run test:scripts`
+
+[DEVELOPMENT.md](DEVELOPMENT.md#test-driven-loop) describes the local loop.
