@@ -98,6 +98,9 @@ The remote service validates the FIT
 before it dispatches an A2A request.
 The bundled simulator then selects a YAML scenario from the incoming task context.
 
+The sample is a starting point:
+replace the scenario runner with your own agent runtime when you are ready.
+
 ## Documentation
 
 - **Develop the reference implementation:** [DEVELOPMENT.md](DEVELOPMENT.md)
