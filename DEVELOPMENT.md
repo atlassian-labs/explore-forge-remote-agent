@@ -110,6 +110,34 @@ The `demo-coding` scenario reports progress,
 asks for approval,
 and completes with simulated artifacts.
 
+## Test-driven loop
+
+Changes start with a failing test
+(see [Test-driven development](CONTRIBUTING.md#test-driven-development)).
+For the remote, keep the watcher running in a terminal:
+
+```bash
+npm run test:watch
+```
+
+It compiles the remote and its tests,
+runs the suite once,
+and then reruns the affected tests every time you save a file
+under `apps/remote/src/` or `apps/remote/test/`.
+Write the test,
+watch it fail,
+make it pass,
+and refactor while the output stays green.
+Restart the watcher after you add a new test file,
+because it picks up the list of test files when it starts.
+
+For a change under `scripts/`,
+add or change a case in the matching `test/*.test.sh` first
+and run `npm run test:scripts`.
+
+Before you open a pull request,
+run `npm run check` for the full format, lint, typecheck, and test pass.
+
 ## Daily development loop
 
 - Change a YAML file under `apps/scenarios/` to change simulator behavior.

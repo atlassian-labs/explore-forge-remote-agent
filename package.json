@@ -26,6 +26,7 @@
     "session:start": "bash scripts/session.sh",
     "session:start:approve-system-user-change": "bash scripts/session.sh --approve-system-user-change",
     "test": "npm run --workspaces --if-present test",
+    "test:watch": "npm run --workspace=rovo-agent-connector-remote-backend test:watch",
     "test:scripts": "bash test/manifest.test.sh && bash test/tunnel.test.sh && bash test/register.test.sh && bash test/session.test.sh && bash test/session.test.sh --approve-system-user-change && bash test/jira-streaming-lifecycle-smoke.test.sh && bash test/jira-streaming-compatibility.test.sh",
     "tools:check": "bash scripts/tools-check.sh",
     "tunnel:start": "bash scripts/tunnel.sh",
