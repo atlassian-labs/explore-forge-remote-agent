@@ -29,8 +29,6 @@ export function toSaveResponse(
     : { problem: result.error };
 }
 
-// Records carry the state, never the free-text details, which an
-// admin may fill with anything.
 export async function loadConfiguration(
   store: KeyValueStore,
   log: ForgeLogger,
@@ -106,7 +104,6 @@ export async function saveConfiguration(
       event: "configuration.saved",
       from: current.state,
       state: result.value.state,
-      detailsLength: result.value.details.length,
     },
     "Saved and reported the configuration",
   );

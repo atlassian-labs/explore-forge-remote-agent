@@ -7,7 +7,6 @@ import {
   CONFIGURATION_STATES,
   type Configuration,
   DEFAULT_CONFIGURATION,
-  MAX_DETAILS_LENGTH,
   parseConfiguration,
   reachableStates,
   validateConfiguration,
@@ -25,10 +24,9 @@ test("offers all four configuration states", () => {
   );
 });
 
-test("starts as NEVER_CONFIGURED with no details", () => {
+test("starts as NEVER_CONFIGURED", () => {
   assert.deepEqual(DEFAULT_CONFIGURATION, {
     state: "NEVER_CONFIGURED",
-    details: "",
   });
 });
 
@@ -63,17 +61,15 @@ function problemOf(result: Result<Configuration, ProblemDetails>) {
   return result.error;
 }
 
-test("accepts a valid change and trims the details", () => {
+test("accepts a valid change", () => {
   assert.deepEqual(
     configurationOf(
       validateConfiguration("NEVER_CONFIGURED", {
         state: "CONFIGURED_WITH_WARNINGS",
-        details: "  Repo step skipped  ",
       }),
     ),
     {
       state: "CONFIGURED_WITH_WARNINGS",
-      details: "Repo step skipped",
     },
   );
 });
@@ -82,7 +78,6 @@ test("rejects NOT_CONFIGURED before the first setup", () => {
   const problem = problemOf(
     validateConfiguration("NEVER_CONFIGURED", {
       state: "NOT_CONFIGURED",
-      details: "",
     }),
   );
   assert.equal(problem.status, 400);
@@ -97,7 +92,6 @@ test("never accepts NEVER_CONFIGURED, which only Atlassian sets", () => {
     const problem = problemOf(
       validateConfiguration(current, {
         state: "NEVER_CONFIGURED",
-        details: "",
       }),
     );
     assert.equal(
@@ -111,51 +105,26 @@ test("rejects an unknown state", () => {
   const problem = problemOf(
     validateConfiguration("CONFIGURED", {
       state: "BROKEN",
-      details: "",
     }),
   );
   assert.equal(problem.detail, "Unknown state: BROKEN.");
 });
 
-test("rejects details that are too long", () => {
-  const problem = problemOf(
-    validateConfiguration("CONFIGURED", {
-      state: "CONFIGURED",
-      details: "x".repeat(MAX_DETAILS_LENGTH + 1),
-    }),
-  );
-  assert.equal(
-    problem.detail,
-    `Details must be at most ${MAX_DETAILS_LENGTH} characters.`,
-  );
-});
-
 test("rejects input that is not a configuration", () => {
-  for (const input of [
-    null,
-    "CONFIGURED",
-    { state: "CONFIGURED" },
-    { state: "CONFIGURED", details: 42 },
-  ]) {
+  for (const input of [null, "CONFIGURED", {}]) {
     assert.equal(
       problemOf(validateConfiguration("CONFIGURED", input)).detail,
-      "Configuration must have a state and details.",
+      "Configuration must have a state.",
     );
   }
 });
 
 test("parses a stored configuration in any state", () => {
   for (const stored of [
-    { state: "NEVER_CONFIGURED", details: "" },
-    {
-      state: "NOT_CONFIGURED",
-      details: "API key expired",
-    },
-    { state: "CONFIGURED", details: "Ready" },
-    {
-      state: "CONFIGURED_WITH_WARNINGS",
-      details: "",
-    },
+    { state: "NEVER_CONFIGURED" },
+    { state: "NOT_CONFIGURED" },
+    { state: "CONFIGURED" },
+    { state: "CONFIGURED_WITH_WARNINGS" },
   ]) {
     assert.deepEqual(parseConfiguration(stored), stored);
   }
@@ -166,32 +135,29 @@ test("falls back to the default for a stored value that is not valid", () => {
     undefined,
     null,
     "CONFIGURED",
-    { state: "BROKEN", details: "" },
-    { state: "CONFIGURED" },
+    {},
+    { state: "BROKEN" },
   ]) {
     assert.deepEqual(parseConfiguration(stored), DEFAULT_CONFIGURATION);
   }
 });
 
-test("ignores reasons sent by an older page", () => {
+test("ignores fields sent by an older page", () => {
   const result = validateConfiguration("CONFIGURED", {
     state: "NOT_CONFIGURED",
     reasons: ["MISSING_CREDENTIALS"],
     details: "API key expired",
   });
-  assert.deepEqual(configurationOf(result), {
-    state: "NOT_CONFIGURED",
-    details: "API key expired",
-  });
+  assert.deepEqual(configurationOf(result), { state: "NOT_CONFIGURED" });
 });
 
-test("drops the reasons of a configuration stored before they were removed", () => {
+test("drops the fields of a configuration stored by an older page", () => {
   assert.deepEqual(
     parseConfiguration({
       state: "NOT_CONFIGURED",
       reasons: ["MISSING_CREDENTIALS"],
       details: "API key expired",
     }),
-    { state: "NOT_CONFIGURED", details: "API key expired" },
+    { state: "NOT_CONFIGURED" },
   );
 });

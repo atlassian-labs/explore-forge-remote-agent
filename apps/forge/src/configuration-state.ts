@@ -16,14 +16,10 @@ export type ConfigurationState = (typeof CONFIGURATION_STATES)[number];
 
 export interface Configuration {
   state: ConfigurationState;
-  details: string;
 }
-
-export const MAX_DETAILS_LENGTH = 500;
 
 export const DEFAULT_CONFIGURATION: Configuration = {
   state: "NEVER_CONFIGURED",
-  details: "",
 };
 
 // NEVER_CONFIGURED is the initial state, set by Atlassian: it can only move to
@@ -50,16 +46,10 @@ export function validateConfiguration(
   current: ConfigurationState,
   input: unknown,
 ): Result<Configuration, ProblemDetails> {
-  if (
-    typeof input !== "object" ||
-    input === null ||
-    !("state" in input) ||
-    !("details" in input) ||
-    typeof input.details !== "string"
-  ) {
-    return invalid("Configuration must have a state and details.");
+  if (typeof input !== "object" || input === null || !("state" in input)) {
+    return invalid("Configuration must have a state.");
   }
-  const { state, details } = input;
+  const { state } = input;
   if (!isState(state)) {
     return invalid(`Unknown state: ${String(state)}.`);
   }
@@ -71,11 +61,7 @@ export function validateConfiguration(
   if (!reachableStates(current).includes(state)) {
     return invalid(`Cannot change from ${current} to ${state}.`);
   }
-  const trimmed = details.trim();
-  if (trimmed.length > MAX_DETAILS_LENGTH) {
-    return invalid(`Details must be at most ${MAX_DETAILS_LENGTH} characters.`);
-  }
-  return ok({ state, details: trimmed });
+  return ok({ state });
 }
 
 // A stored value can predate a schema change, so it is validated rather than

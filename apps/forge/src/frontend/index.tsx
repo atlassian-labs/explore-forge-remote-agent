@@ -1,12 +1,9 @@
 import { invoke } from "@forge/bridge";
 import ForgeReconciler, {
-  Heading,
-  Label,
   RadioGroup,
   SectionMessage,
   Stack,
   Text,
-  TextArea,
   Button,
 } from "@forge/react";
 import React, { useEffect, useState } from "react";
@@ -14,7 +11,6 @@ import React, { useEffect, useState } from "react";
 import {
   CONFIGURATION_STATES,
   type Configuration,
-  MAX_DETAILS_LENGTH,
   reachableStates,
 } from "../configuration-state";
 import type { SaveConfigurationResponse } from "../configuration-store";
@@ -84,15 +80,13 @@ const App = () => {
 
   return (
     <Stack space="space.200">
-      <Heading size="large">Agent Simulator configuration</Heading>
       <Text>
         Last reported state: {saved.state}. Saving reports the state to Jira
         through the Agent Configuration State API. A new agent starts as
         NEVER_CONFIGURED, which Atlassian sets and nobody can report. From there
         it can only move to CONFIGURED or CONFIGURED_WITH_WARNINGS. After that
         it moves between NOT_CONFIGURED, CONFIGURED, and
-        CONFIGURED_WITH_WARNINGS. Only the state is reported to Jira. The
-        details stay on this page.
+        CONFIGURED_WITH_WARNINGS.
       </Text>
       <Text weight="bold">configurationState</Text>
       <RadioGroup
@@ -110,16 +104,6 @@ const App = () => {
           );
           if (state) setDraft({ ...draft, state });
         }}
-      />
-      <Label labelFor="details">
-        Details (up to {MAX_DETAILS_LENGTH} characters)
-      </Label>
-      <TextArea
-        id="details"
-        value={draft.details}
-        onChange={(event) =>
-          setDraft({ ...draft, details: event.target.value ?? "" })
-        }
       />
       <StatusMessage status={status} />
       <Button

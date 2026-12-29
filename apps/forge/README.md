@@ -38,10 +38,7 @@ The API needs no extra OAuth scope.
 Only when that call succeeds does the page store the new state in Forge storage
 (the `storage:app` scope), so it can show the last reported state.
 
-The page edits two values:
-
-- `configurationState`, chosen across the four states; and
-- free-text details (up to 500 characters) that explain the state.
+The page has one setting, `configurationState`, chosen across the four states.
 
 | State | Agent active? |
 | --- | --- |
@@ -57,8 +54,7 @@ so the page disables the states the last reported state cannot reach,
 and the resolver enforces the same rules.
 
 The API takes only `state`.
-The details are kept on the page and are **not** sent to Jira.
-`configurationStateReason` is not implemented yet.
+`configurationStateReason` and free-text details are not implemented yet.
 
 Existing installations have no state until one is reported,
 and their agent stays active.
@@ -69,7 +65,7 @@ The resolver writes structured logs (`@forge-ahead/logging`)
 when the configuration is retrieved or saved:
 `configuration.retrieved`, `configuration.invalid`, `configuration.saved`,
 `configuration.rejected`, and `configuration.report_failed`.
-Records carry the state, never the details text.
+Records carry the state and the change, nothing else.
 Read them with `forge logs`.
 
 The tests for the state rules and the API call run with
