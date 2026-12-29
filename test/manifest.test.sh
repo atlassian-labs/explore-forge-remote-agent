@@ -5,6 +5,15 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 manifest="$root/apps/forge/manifest.yml"
 test "$(yq -r '.modules["rovo:agentConnector"][0].protocols.agent2Agent.jsonRpcTransport.streaming' "$manifest")" = true
 
+# Forge limits every module, function, endpoint, remote, and resource key to
+# 1-23 characters from [a-zA-Z0-9_-].
+while IFS= read -r key; do
+	[[ $key =~ ^[a-zA-Z0-9_-]{1,23}$ ]] || {
+		printf 'invalid manifest key: %s\n' "$key" >&2
+		exit 1
+	}
+done < <(yq -r '.. | objects | select(has("key")) | .key' "$manifest")
+
 # The connector opts in to the Agent Configuration State API, and the admin page
 # reports state for the module key that the code targets.
 test "$(yq -r '.modules["rovo:agentConnector"][0].configuration.supportsLifecycleState' "$manifest")" = true

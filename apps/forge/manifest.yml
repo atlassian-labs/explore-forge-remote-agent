@@ -35,14 +35,14 @@ modules:
               required: false
   # The admin page where a Jira admin sets the agent's configurationState.
   jira:adminPage:
-    - key: configuration-state-admin-page
+    - key: config-state-admin
       title: Agent Simulator configuration
       render: native
-      resource: configuration-state-admin-page-ui
+      resource: config-state-admin-ui
       resolver:
-        function: configuration-state-resolver
+        function: config-state-resolver
   function:
-    - key: configuration-state-resolver
+    - key: config-state-resolver
       handler: resolvers/index.handler
   # See: https://developer.atlassian.com/platform/forge/manifest-reference/endpoint
   endpoint:
@@ -79,5 +79,5 @@ permissions:
 resources:
   - key: agent-resources
     path: resources
-  - key: configuration-state-admin-page-ui
+  - key: config-state-admin-ui
     path: src/frontend/index.tsx
