@@ -30,6 +30,7 @@ and the agent is not active until a state is reported.
 
 The manifest also declares a `jira:adminPage` module, **Agent Simulator configuration**,
 that Jira administrators open from Jira settings.
+It sets `useAsConfig: true`, so Jira uses it as the agent's configuration screen.
 It is a UI Kit page, defined in [`src/frontend/index.tsx`](src/frontend/index.tsx),
 backed by a resolver in [`src/resolvers/index.ts`](src/resolvers/index.ts).
 Saving calls `PUT /forge/installation/v1/{installationId}/agent/module/{moduleKey}/configuration-state`

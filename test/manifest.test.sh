@@ -22,6 +22,8 @@ test "$(yq -r '.modules["rovo:agentConnector"][0].key' "$manifest")" = "$(sed -n
 # The configuration admin page is a UI Kit page backed by a resolver function.
 page='.modules["jira:adminPage"][0]'
 test "$(yq -r "$page.render" "$manifest")" = native
+# Jira uses this page as the agent's configuration screen.
+test "$(yq -r "$page.useAsConfig" "$manifest")" = true
 resource=$(yq -r "$page.resource" "$manifest")
 test "$(yq -r ".resources[] | select(.key == \"$resource\") | .path" "$manifest")" = src/frontend/index.tsx
 resolver=$(yq -r "$page.resolver.function" "$manifest")

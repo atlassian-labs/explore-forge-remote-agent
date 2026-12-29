@@ -37,6 +37,8 @@ modules:
   jira:adminPage:
     - key: config-state-admin
       title: Agent Simulator configuration
+      # Jira uses this page as the agent's configuration screen.
+      useAsConfig: true
       render: native
       resource: config-state-admin-ui
       resolver:
