@@ -14,35 +14,8 @@ export const CONFIGURATION_STATES = [
 
 export type ConfigurationState = (typeof CONFIGURATION_STATES)[number];
 
-const NOT_CONFIGURED_REASONS = [
-  "MISSING_CREDENTIALS",
-  "NO_REPOSITORY_CONNECTED",
-  "INVALID_PLAN_TIER",
-  "PARTNER_OUT_OF_CREDITS",
-  "SERVICE_DEGRADED",
-  "DATA_SOURCE_UNREACHABLE",
-] as const;
-
-const WARNING_REASONS = [
-  "DATA_SOURCE_UNREACHABLE",
-  "NO_REPOSITORY_CONNECTED",
-] as const;
-
-type ConfigurationStateReason = (typeof NOT_CONFIGURED_REASONS)[number];
-
-const REASONS_BY_STATE: Record<
-  ConfigurationState,
-  readonly ConfigurationStateReason[]
-> = {
-  NEVER_CONFIGURED: [],
-  NOT_CONFIGURED: NOT_CONFIGURED_REASONS,
-  CONFIGURED: [],
-  CONFIGURED_WITH_WARNINGS: WARNING_REASONS,
-};
-
 export interface Configuration {
   state: ConfigurationState;
-  reasons: ConfigurationStateReason[];
   details: string;
 }
 
@@ -50,15 +23,8 @@ export const MAX_DETAILS_LENGTH = 500;
 
 export const DEFAULT_CONFIGURATION: Configuration = {
   state: "NEVER_CONFIGURED",
-  reasons: [],
   details: "",
 };
-
-export function reasonsFor(
-  state: ConfigurationState,
-): readonly ConfigurationStateReason[] {
-  return REASONS_BY_STATE[state];
-}
 
 // NEVER_CONFIGURED is the initial state, set by Atlassian: it can only move to
 // a configured state, and nobody can report it. NOT_CONFIGURED always means
@@ -88,14 +54,12 @@ export function validateConfiguration(
     typeof input !== "object" ||
     input === null ||
     !("state" in input) ||
-    !("reasons" in input) ||
     !("details" in input) ||
-    !Array.isArray(input.reasons) ||
     typeof input.details !== "string"
   ) {
-    return invalid("Configuration must have a state, reasons, and details.");
+    return invalid("Configuration must have a state and details.");
   }
-  const { state, reasons, details } = input;
+  const { state, details } = input;
   if (!isState(state)) {
     return invalid(`Unknown state: ${String(state)}.`);
   }
@@ -107,25 +71,15 @@ export function validateConfiguration(
   if (!reachableStates(current).includes(state)) {
     return invalid(`Cannot change from ${current} to ${state}.`);
   }
-  const allowed: readonly unknown[] = reasonsFor(state);
-  for (const reason of reasons) {
-    if (!allowed.includes(reason)) {
-      return invalid(`Reason ${String(reason)} is not valid for ${state}.`);
-    }
-  }
   const trimmed = details.trim();
   if (trimmed.length > MAX_DETAILS_LENGTH) {
     return invalid(`Details must be at most ${MAX_DETAILS_LENGTH} characters.`);
   }
-  return ok({
-    state,
-    reasons: reasonsFor(state).filter((reason) => reasons.includes(reason)),
-    details: trimmed,
-  });
+  return ok({ state, details: trimmed });
 }
 
-// A stored value can predate a schema change or a rename of a reason, so it is
-// validated rather than trusted. An invalid value reads as never configured.
+// A stored value can predate a schema change, so it is validated rather than
+// trusted. Fields that are no longer part of the configuration are dropped. An invalid value reads as never configured.
 export function parseConfiguration(input: unknown): Configuration {
   const state =
     typeof input === "object" && input !== null && "state" in input

@@ -10,7 +10,6 @@ import {
   MAX_DETAILS_LENGTH,
   parseConfiguration,
   reachableStates,
-  reasonsFor,
   validateConfiguration,
 } from "../src/configuration-state";
 
@@ -26,29 +25,11 @@ test("offers all four configuration states", () => {
   );
 });
 
-test("starts as NEVER_CONFIGURED with no reasons or details", () => {
+test("starts as NEVER_CONFIGURED with no details", () => {
   assert.deepEqual(DEFAULT_CONFIGURATION, {
     state: "NEVER_CONFIGURED",
-    reasons: [],
     details: "",
   });
-});
-
-test("lists the reasons each state accepts", () => {
-  assert.deepEqual(reasonsFor("NEVER_CONFIGURED"), []);
-  assert.deepEqual(reasonsFor("CONFIGURED"), []);
-  assert.deepEqual(reasonsFor("NOT_CONFIGURED"), [
-    "MISSING_CREDENTIALS",
-    "NO_REPOSITORY_CONNECTED",
-    "INVALID_PLAN_TIER",
-    "PARTNER_OUT_OF_CREDITS",
-    "SERVICE_DEGRADED",
-    "DATA_SOURCE_UNREACHABLE",
-  ]);
-  assert.deepEqual(reasonsFor("CONFIGURED_WITH_WARNINGS"), [
-    "DATA_SOURCE_UNREACHABLE",
-    "NO_REPOSITORY_CONNECTED",
-  ]);
 });
 
 test("a never-configured agent can only become configured", () => {
@@ -87,35 +68,20 @@ test("accepts a valid change and trims the details", () => {
     configurationOf(
       validateConfiguration("NEVER_CONFIGURED", {
         state: "CONFIGURED_WITH_WARNINGS",
-        reasons: ["NO_REPOSITORY_CONNECTED"],
         details: "  Repo step skipped  ",
       }),
     ),
     {
       state: "CONFIGURED_WITH_WARNINGS",
-      reasons: ["NO_REPOSITORY_CONNECTED"],
       details: "Repo step skipped",
     },
   );
-});
-
-test("accepts more than one reason for a state", () => {
-  const result = validateConfiguration("CONFIGURED", {
-    state: "NOT_CONFIGURED",
-    reasons: ["MISSING_CREDENTIALS", "SERVICE_DEGRADED"],
-    details: "",
-  });
-  assert.deepEqual(configurationOf(result).reasons, [
-    "MISSING_CREDENTIALS",
-    "SERVICE_DEGRADED",
-  ]);
 });
 
 test("rejects NOT_CONFIGURED before the first setup", () => {
   const problem = problemOf(
     validateConfiguration("NEVER_CONFIGURED", {
       state: "NOT_CONFIGURED",
-      reasons: [],
       details: "",
     }),
   );
@@ -131,7 +97,6 @@ test("never accepts NEVER_CONFIGURED, which only Atlassian sets", () => {
     const problem = problemOf(
       validateConfiguration(current, {
         state: "NEVER_CONFIGURED",
-        reasons: [],
         details: "",
       }),
     );
@@ -146,41 +111,16 @@ test("rejects an unknown state", () => {
   const problem = problemOf(
     validateConfiguration("CONFIGURED", {
       state: "BROKEN",
-      reasons: [],
       details: "",
     }),
   );
   assert.equal(problem.detail, "Unknown state: BROKEN.");
 });
 
-test("rejects a reason the state does not accept", () => {
-  const problem = problemOf(
-    validateConfiguration("CONFIGURED", {
-      state: "CONFIGURED_WITH_WARNINGS",
-      reasons: ["MISSING_CREDENTIALS"],
-      details: "",
-    }),
-  );
-  assert.equal(
-    problem.detail,
-    "Reason MISSING_CREDENTIALS is not valid for CONFIGURED_WITH_WARNINGS.",
-  );
-});
-
-test("rejects reasons on a state that takes none", () => {
-  const result = validateConfiguration("NOT_CONFIGURED", {
-    state: "CONFIGURED",
-    reasons: ["SERVICE_DEGRADED"],
-    details: "",
-  });
-  assert.equal(result.isErr(), true);
-});
-
 test("rejects details that are too long", () => {
   const problem = problemOf(
     validateConfiguration("CONFIGURED", {
       state: "CONFIGURED",
-      reasons: [],
       details: "x".repeat(MAX_DETAILS_LENGTH + 1),
     }),
   );
@@ -191,35 +131,29 @@ test("rejects details that are too long", () => {
 });
 
 test("rejects input that is not a configuration", () => {
-  for (const input of [null, "CONFIGURED", { state: "CONFIGURED" }]) {
+  for (const input of [
+    null,
+    "CONFIGURED",
+    { state: "CONFIGURED" },
+    { state: "CONFIGURED", details: 42 },
+  ]) {
     assert.equal(
       problemOf(validateConfiguration("CONFIGURED", input)).detail,
-      "Configuration must have a state, reasons, and details.",
+      "Configuration must have a state and details.",
     );
   }
 });
 
-test("deduplicates repeated reasons", () => {
-  const result = validateConfiguration("CONFIGURED", {
-    state: "NOT_CONFIGURED",
-    reasons: ["SERVICE_DEGRADED", "SERVICE_DEGRADED"],
-    details: "",
-  });
-  assert.deepEqual(configurationOf(result).reasons, ["SERVICE_DEGRADED"]);
-});
-
 test("parses a stored configuration in any state", () => {
   for (const stored of [
-    { state: "NEVER_CONFIGURED", reasons: [], details: "" },
+    { state: "NEVER_CONFIGURED", details: "" },
     {
       state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS"],
       details: "API key expired",
     },
-    { state: "CONFIGURED", reasons: [], details: "Ready" },
+    { state: "CONFIGURED", details: "Ready" },
     {
       state: "CONFIGURED_WITH_WARNINGS",
-      reasons: ["DATA_SOURCE_UNREACHABLE"],
       details: "",
     },
   ]) {
@@ -232,11 +166,32 @@ test("falls back to the default for a stored value that is not valid", () => {
     undefined,
     null,
     "CONFIGURED",
-    { state: "BROKEN", reasons: [], details: "" },
+    { state: "BROKEN", details: "" },
     { state: "CONFIGURED" },
-    { state: "CONFIGURED", reasons: ["RENAMED_REASON"], details: "" },
-    { state: "CONFIGURED", reasons: [], details: 42 },
   ]) {
     assert.deepEqual(parseConfiguration(stored), DEFAULT_CONFIGURATION);
   }
+});
+
+test("ignores reasons sent by an older page", () => {
+  const result = validateConfiguration("CONFIGURED", {
+    state: "NOT_CONFIGURED",
+    reasons: ["MISSING_CREDENTIALS"],
+    details: "API key expired",
+  });
+  assert.deepEqual(configurationOf(result), {
+    state: "NOT_CONFIGURED",
+    details: "API key expired",
+  });
+});
+
+test("drops the reasons of a configuration stored before they were removed", () => {
+  assert.deepEqual(
+    parseConfiguration({
+      state: "NOT_CONFIGURED",
+      reasons: ["MISSING_CREDENTIALS"],
+      details: "API key expired",
+    }),
+    { state: "NOT_CONFIGURED", details: "API key expired" },
+  );
 });

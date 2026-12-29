@@ -1,6 +1,5 @@
 import { invoke } from "@forge/bridge";
 import ForgeReconciler, {
-  CheckboxGroup,
   Heading,
   Label,
   RadioGroup,
@@ -17,7 +16,6 @@ import {
   type Configuration,
   MAX_DETAILS_LENGTH,
   reachableStates,
-  reasonsFor,
 } from "../configuration-state";
 import type { SaveConfigurationResponse } from "../configuration-store";
 
@@ -62,7 +60,6 @@ const App = () => {
   }
 
   const reachable = reachableStates(saved.state);
-  const reasons = reasonsFor(draft.state);
 
   const save = async () => {
     try {
@@ -95,7 +92,7 @@ const App = () => {
         it can only move to CONFIGURED or CONFIGURED_WITH_WARNINGS. After that
         it moves between NOT_CONFIGURED, CONFIGURED, and
         CONFIGURED_WITH_WARNINGS. Only the state is reported to Jira. The
-        reasons and details stay on this page.
+        details stay on this page.
       </Text>
       <Text weight="bold">configurationState</Text>
       <RadioGroup
@@ -111,36 +108,9 @@ const App = () => {
           const state = CONFIGURATION_STATES.find(
             (candidate) => candidate === event.target.value,
           );
-          if (state) {
-            setDraft({
-              ...draft,
-              state,
-              reasons: reasonsFor(state).filter((reason) =>
-                draft.reasons.includes(reason),
-              ),
-            });
-          }
+          if (state) setDraft({ ...draft, state });
         }}
       />
-      {reasons.length > 0 && (
-        <>
-          <Text weight="bold">configurationStateReason</Text>
-          <CheckboxGroup
-            name="configurationStateReason"
-            value={draft.reasons}
-            options={reasons.map((reason) => ({
-              label: reason,
-              value: reason,
-            }))}
-            onChange={(selected) =>
-              setDraft({
-                ...draft,
-                reasons: reasons.filter((reason) => selected.includes(reason)),
-              })
-            }
-          />
-        </>
-      )}
       <Label labelFor="details">
         Details (up to {MAX_DETAILS_LENGTH} characters)
       </Label>

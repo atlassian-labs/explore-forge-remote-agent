@@ -39,18 +39,17 @@ The API needs no extra OAuth scope.
 Only when that call succeeds does the page store the new state in Forge storage
 (the `storage:app` scope), so it can show the last reported state.
 
-The page edits three values:
+The page edits two values:
 
-- `configurationState`, chosen across the four states;
-- `configurationStateReason`, zero or more reasons the chosen state accepts; and
+- `configurationState`, chosen across the four states; and
 - free-text details (up to 500 characters) that explain the state.
 
-| State | Agent active? | Accepted reasons |
-| --- | --- | --- |
-| `NEVER_CONFIGURED` | no | none |
-| `NOT_CONFIGURED` | no | `MISSING_CREDENTIALS`, `NO_REPOSITORY_CONNECTED`, `INVALID_PLAN_TIER`, `PARTNER_OUT_OF_CREDITS`, `SERVICE_DEGRADED`, `DATA_SOURCE_UNREACHABLE` |
-| `CONFIGURED` | yes | none |
-| `CONFIGURED_WITH_WARNINGS` | yes | `DATA_SOURCE_UNREACHABLE`, `NO_REPOSITORY_CONNECTED` |
+| State | Agent active? |
+| --- | --- |
+| `NEVER_CONFIGURED` | no |
+| `NOT_CONFIGURED` | no |
+| `CONFIGURED` | yes |
+| `CONFIGURED_WITH_WARNINGS` | yes |
 
 The page lists all four states, but `NEVER_CONFIGURED` is never selectable:
 the API does not accept it.
@@ -59,8 +58,8 @@ so the page disables the states the last reported state cannot reach,
 and the resolver enforces the same rules.
 
 The API takes only `state`.
-The reasons and details are kept on the page and are **not** sent to Jira.
-The reason names are provisional.
+The details are kept on the page and are **not** sent to Jira.
+`configurationStateReason` is not implemented yet.
 
 Existing installations have no state until one is reported,
 and their agent stays active.
@@ -71,7 +70,7 @@ The resolver writes structured logs (`@forge-ahead/logging`)
 when the configuration is retrieved or saved:
 `configuration.retrieved`, `configuration.invalid`, `configuration.saved`,
 `configuration.rejected`, and `configuration.report_failed`.
-Records carry the state and reasons, never the details text.
+Records carry the state, never the details text.
 Read them with `forge logs`.
 
 The tests for the state rules and the API call run with

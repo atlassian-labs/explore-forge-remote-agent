@@ -58,7 +58,6 @@ function memoryStore(initial?: unknown): KeyValueStore & {
 test("loads NEVER_CONFIGURED when nothing is stored", async () => {
   assert.deepEqual(await loadConfiguration(memoryStore(), quiet), {
     state: "NEVER_CONFIGURED",
-    reasons: [],
     details: "",
   });
 });
@@ -66,7 +65,6 @@ test("loads NEVER_CONFIGURED when nothing is stored", async () => {
 test("loads the stored configuration", async () => {
   const stored = {
     state: "CONFIGURED",
-    reasons: [],
     details: "Ready",
   };
   assert.deepEqual(await loadConfiguration(memoryStore(stored), quiet), stored);
@@ -75,7 +73,6 @@ test("loads the stored configuration", async () => {
 test("loads a stored NOT_CONFIGURED configuration", async () => {
   const stored = {
     state: "NOT_CONFIGURED",
-    reasons: ["MISSING_CREDENTIALS"],
     details: "API key expired",
   };
   assert.deepEqual(await loadConfiguration(memoryStore(stored), quiet), stored);
@@ -88,18 +85,15 @@ test("saves a valid change and returns it", async () => {
     { report: reportOk, log: quiet },
     {
       state: "CONFIGURED",
-      reasons: [],
       details: "Ready",
     },
   );
   assert.deepEqual(result.isOk() && result.value, {
     state: "CONFIGURED",
-    reasons: [],
     details: "Ready",
   });
   assert.deepEqual(store.data.get(CONFIGURATION_KEY), {
     state: "CONFIGURED",
-    reasons: [],
     details: "Ready",
   });
 });
@@ -111,7 +105,6 @@ test("validates against the stored state, not the submitted one", async () => {
     { report: reportOk, log: quiet },
     {
       state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS"],
       details: "",
     },
   );
@@ -119,10 +112,9 @@ test("validates against the stored state, not the submitted one", async () => {
   assert.equal(store.data.has(CONFIGURATION_KEY), false);
 });
 
-test("moves a configured agent to NOT_CONFIGURED with reasons", async () => {
+test("moves a configured agent to NOT_CONFIGURED", async () => {
   const store = memoryStore({
     state: "CONFIGURED",
-    reasons: [],
     details: "",
   });
   const result = await saveConfiguration(
@@ -130,23 +122,20 @@ test("moves a configured agent to NOT_CONFIGURED with reasons", async () => {
     { report: reportOk, log: quiet },
     {
       state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS", "PARTNER_OUT_OF_CREDITS"],
       details: "API key expired",
     },
   );
   assert.equal(result.isOk(), true);
   assert.deepEqual(store.data.get(CONFIGURATION_KEY), {
     state: "NOT_CONFIGURED",
-    reasons: ["MISSING_CREDENTIALS", "PARTNER_OUT_OF_CREDITS"],
     details: "API key expired",
   });
 });
 
 test("loads NEVER_CONFIGURED when the stored value is not valid", async () => {
-  const store = memoryStore({ state: "BROKEN", reasons: [], details: "" });
+  const store = memoryStore({ state: "BROKEN", details: "" });
   assert.deepEqual(await loadConfiguration(store, quiet), {
     state: "NEVER_CONFIGURED",
-    reasons: [],
     details: "",
   });
 });
@@ -158,13 +147,12 @@ test("answers a saved configuration as plain data", async () => {
       { report: reportOk, log: quiet },
       {
         state: "CONFIGURED",
-        reasons: [],
         details: "Ready",
       },
     ),
   );
   assert.deepEqual(JSON.parse(JSON.stringify(response)), {
-    configuration: { state: "CONFIGURED", reasons: [], details: "Ready" },
+    configuration: { state: "CONFIGURED", details: "Ready" },
   });
 });
 
@@ -175,7 +163,6 @@ test("answers a rejected change as plain problem details", async () => {
       { report: reportOk, log: quiet },
       {
         state: "NOT_CONFIGURED",
-        reasons: [],
         details: "",
       },
     ),
@@ -195,20 +182,18 @@ test("reports the new state before storing it", async () => {
     { report: reporter.report, log: quiet },
     {
       state: "CONFIGURED_WITH_WARNINGS",
-      reasons: ["NO_REPOSITORY_CONNECTED"],
       details: "Repo step skipped",
     },
   );
   assert.deepEqual(reporter.reported, ["CONFIGURED_WITH_WARNINGS"]);
   assert.deepEqual(store.data.get(CONFIGURATION_KEY), {
     state: "CONFIGURED_WITH_WARNINGS",
-    reasons: ["NO_REPOSITORY_CONNECTED"],
     details: "Repo step skipped",
   });
 });
 
 test("keeps the stored state when reporting fails", async () => {
-  const stored = { state: "CONFIGURED", reasons: [], details: "" };
+  const stored = { state: "CONFIGURED", details: "" };
   const store = memoryStore(stored);
   const reporter = recordingReporter(
     err({ status: 404, detail: "Failed to report state: 404" }),
@@ -218,7 +203,6 @@ test("keeps the stored state when reporting fails", async () => {
     { report: reporter.report, log: quiet },
     {
       state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS"],
       details: "",
     },
   );
@@ -236,7 +220,6 @@ test("does not report a change that is not valid", async () => {
     { report: reporter.report, log: quiet },
     {
       state: "NOT_CONFIGURED",
-      reasons: [],
       details: "",
     },
   );
@@ -249,7 +232,6 @@ test("logs the configuration it retrieves", async () => {
   await loadConfiguration(
     memoryStore({
       state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS"],
       details: "API key expired",
     }),
     log,
@@ -261,14 +243,12 @@ test("logs the configuration it retrieves", async () => {
       event: records[0]?.event,
       source: records[0]?.source,
       state: records[0]?.state,
-      reasons: records[0]?.reasons,
     },
     {
       level: "info",
       event: "configuration.retrieved",
       source: "stored",
       state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS"],
     },
   );
 });
@@ -283,10 +263,7 @@ test("logs that nothing was stored yet", async () => {
 
 test("warns when the stored value is not valid", async () => {
   const { log, records } = capturingLogger();
-  await loadConfiguration(
-    memoryStore({ state: "BROKEN", reasons: [], details: "" }),
-    log,
-  );
+  await loadConfiguration(memoryStore({ state: "BROKEN", details: "" }), log);
   assert.equal(records.length, 1);
   assert.equal(records[0]?.level, "warn");
   assert.equal(records[0]?.event, "configuration.invalid");
@@ -295,13 +272,12 @@ test("warns when the stored value is not valid", async () => {
 
 test("logs a saved configuration without its details text", async () => {
   const { log, records } = capturingLogger();
-  const store = memoryStore({ state: "CONFIGURED", reasons: [], details: "" });
+  const store = memoryStore({ state: "CONFIGURED", details: "" });
   await saveConfiguration(
     store,
     { report: reportOk, log },
     {
       state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS"],
       details: "secret-looking details",
     },
   );
@@ -311,7 +287,6 @@ test("logs a saved configuration without its details text", async () => {
   assert.equal(saved?.level, "info");
   assert.equal(saved?.from, "CONFIGURED");
   assert.equal(saved?.state, "NOT_CONFIGURED");
-  assert.deepEqual(saved?.reasons, ["MISSING_CREDENTIALS"]);
   assert.equal(saved?.detailsLength, "secret-looking details".length);
   assert.equal(JSON.stringify(records).includes("secret-looking"), false);
 });
@@ -321,7 +296,7 @@ test("warns when a change is rejected", async () => {
   await saveConfiguration(
     memoryStore(),
     { report: reportOk, log },
-    { state: "NOT_CONFIGURED", reasons: [], details: "" },
+    { state: "NOT_CONFIGURED", details: "" },
   );
   const rejected = records.find(
     (record) => record.event === "configuration.rejected",
@@ -347,7 +322,7 @@ test("logs an error when reporting the state fails", async () => {
   await saveConfiguration(
     memoryStore(),
     { report: reporter.report, log },
-    { state: "CONFIGURED", reasons: [], details: "" },
+    { state: "CONFIGURED", details: "" },
   );
   const failed = records.find(
     (record) => record.event === "configuration.report_failed",

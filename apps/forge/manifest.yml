@@ -75,7 +75,7 @@ permissions:
     - read:app-user-token
     - read:app-system-token
     # Needed for the configuration admin page to keep the last reported
-    # configurationState, and its reasons and details, in Forge storage.
+    # configurationState and its details in Forge storage.
     # The Agent Configuration State API itself needs no extra scope.
     - storage:app
 resources:

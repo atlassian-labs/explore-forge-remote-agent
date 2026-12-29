@@ -29,7 +29,7 @@ export function toSaveResponse(
     : { problem: result.error };
 }
 
-// Records carry the state and reasons, never the free-text details, which an
+// Records carry the state, never the free-text details, which an
 // admin may fill with anything.
 export async function loadConfiguration(
   store: KeyValueStore,
@@ -43,7 +43,6 @@ export async function loadConfiguration(
         event: "configuration.retrieved",
         source: "default",
         state: configuration.state,
-        reasons: configuration.reasons,
       },
       "Nothing stored yet; using the default configuration",
     );
@@ -52,7 +51,6 @@ export async function loadConfiguration(
       {
         event: "configuration.invalid",
         state: configuration.state,
-        reasons: configuration.reasons,
       },
       "Stored configuration is not valid; using the default configuration",
     );
@@ -62,7 +60,6 @@ export async function loadConfiguration(
         event: "configuration.retrieved",
         source: "stored",
         state: configuration.state,
-        reasons: configuration.reasons,
       },
       "Retrieved the stored configuration",
     );
@@ -109,7 +106,6 @@ export async function saveConfiguration(
       event: "configuration.saved",
       from: current.state,
       state: result.value.state,
-      reasons: result.value.reasons,
       detailsLength: result.value.details.length,
     },
     "Saved and reported the configuration",
