@@ -4,6 +4,8 @@ import test from "node:test";
 import type { ProblemDetails, Result } from "@forge-ahead/errors";
 import { err, ok } from "@forge-ahead/errors";
 
+import { createForgeLogger } from "@forge-ahead/logging";
+
 import type { ConfigurationState } from "../src/configuration-state";
 import {
   CONFIGURATION_KEY,
@@ -12,6 +14,17 @@ import {
   saveConfiguration,
   toSaveResponse,
 } from "../src/configuration-store";
+
+function capturingLogger() {
+  const records: Record<string, unknown>[] = [];
+  const log = createForgeLogger(
+    { env: { LOG_LEVEL: "info" } },
+    { write: (chunk: string) => void records.push(JSON.parse(chunk)) },
+  );
+  return { log, records };
+}
+
+const quiet = capturingLogger().log;
 
 const reportOk = async () => ok(undefined);
 
@@ -43,7 +56,7 @@ function memoryStore(initial?: unknown): KeyValueStore & {
 }
 
 test("loads NEVER_CONFIGURED when nothing is stored", async () => {
-  assert.deepEqual(await loadConfiguration(memoryStore()), {
+  assert.deepEqual(await loadConfiguration(memoryStore(), quiet), {
     state: "NEVER_CONFIGURED",
     reasons: [],
     details: "",
@@ -56,7 +69,7 @@ test("loads the stored configuration", async () => {
     reasons: [],
     details: "Ready",
   };
-  assert.deepEqual(await loadConfiguration(memoryStore(stored)), stored);
+  assert.deepEqual(await loadConfiguration(memoryStore(stored), quiet), stored);
 });
 
 test("loads a stored NOT_CONFIGURED configuration", async () => {
@@ -65,16 +78,20 @@ test("loads a stored NOT_CONFIGURED configuration", async () => {
     reasons: ["MISSING_CREDENTIALS"],
     details: "API key expired",
   };
-  assert.deepEqual(await loadConfiguration(memoryStore(stored)), stored);
+  assert.deepEqual(await loadConfiguration(memoryStore(stored), quiet), stored);
 });
 
 test("saves a valid change and returns it", async () => {
   const store = memoryStore();
-  const result = await saveConfiguration(store, reportOk, {
-    state: "CONFIGURED",
-    reasons: [],
-    details: "Ready",
-  });
+  const result = await saveConfiguration(
+    store,
+    { report: reportOk, log: quiet },
+    {
+      state: "CONFIGURED",
+      reasons: [],
+      details: "Ready",
+    },
+  );
   assert.deepEqual(result.isOk() && result.value, {
     state: "CONFIGURED",
     reasons: [],
@@ -89,11 +106,15 @@ test("saves a valid change and returns it", async () => {
 
 test("validates against the stored state, not the submitted one", async () => {
   const store = memoryStore();
-  const result = await saveConfiguration(store, reportOk, {
-    state: "NOT_CONFIGURED",
-    reasons: ["MISSING_CREDENTIALS"],
-    details: "",
-  });
+  const result = await saveConfiguration(
+    store,
+    { report: reportOk, log: quiet },
+    {
+      state: "NOT_CONFIGURED",
+      reasons: ["MISSING_CREDENTIALS"],
+      details: "",
+    },
+  );
   assert.equal(result.isErr(), true);
   assert.equal(store.data.has(CONFIGURATION_KEY), false);
 });
@@ -104,11 +125,15 @@ test("moves a configured agent to NOT_CONFIGURED with reasons", async () => {
     reasons: [],
     details: "",
   });
-  const result = await saveConfiguration(store, reportOk, {
-    state: "NOT_CONFIGURED",
-    reasons: ["MISSING_CREDENTIALS", "PARTNER_OUT_OF_CREDITS"],
-    details: "API key expired",
-  });
+  const result = await saveConfiguration(
+    store,
+    { report: reportOk, log: quiet },
+    {
+      state: "NOT_CONFIGURED",
+      reasons: ["MISSING_CREDENTIALS", "PARTNER_OUT_OF_CREDITS"],
+      details: "API key expired",
+    },
+  );
   assert.equal(result.isOk(), true);
   assert.deepEqual(store.data.get(CONFIGURATION_KEY), {
     state: "NOT_CONFIGURED",
@@ -119,7 +144,7 @@ test("moves a configured agent to NOT_CONFIGURED with reasons", async () => {
 
 test("loads NEVER_CONFIGURED when the stored value is not valid", async () => {
   const store = memoryStore({ state: "BROKEN", reasons: [], details: "" });
-  assert.deepEqual(await loadConfiguration(store), {
+  assert.deepEqual(await loadConfiguration(store, quiet), {
     state: "NEVER_CONFIGURED",
     reasons: [],
     details: "",
@@ -128,11 +153,15 @@ test("loads NEVER_CONFIGURED when the stored value is not valid", async () => {
 
 test("answers a saved configuration as plain data", async () => {
   const response = toSaveResponse(
-    await saveConfiguration(memoryStore(), reportOk, {
-      state: "CONFIGURED",
-      reasons: [],
-      details: "Ready",
-    }),
+    await saveConfiguration(
+      memoryStore(),
+      { report: reportOk, log: quiet },
+      {
+        state: "CONFIGURED",
+        reasons: [],
+        details: "Ready",
+      },
+    ),
   );
   assert.deepEqual(JSON.parse(JSON.stringify(response)), {
     configuration: { state: "CONFIGURED", reasons: [], details: "Ready" },
@@ -141,11 +170,15 @@ test("answers a saved configuration as plain data", async () => {
 
 test("answers a rejected change as plain problem details", async () => {
   const response = toSaveResponse(
-    await saveConfiguration(memoryStore(), reportOk, {
-      state: "NOT_CONFIGURED",
-      reasons: [],
-      details: "",
-    }),
+    await saveConfiguration(
+      memoryStore(),
+      { report: reportOk, log: quiet },
+      {
+        state: "NOT_CONFIGURED",
+        reasons: [],
+        details: "",
+      },
+    ),
   );
   const plain = JSON.parse(JSON.stringify(response));
   assert.equal(
@@ -157,11 +190,15 @@ test("answers a rejected change as plain problem details", async () => {
 test("reports the new state before storing it", async () => {
   const store = memoryStore();
   const reporter = recordingReporter();
-  await saveConfiguration(store, reporter.report, {
-    state: "CONFIGURED_WITH_WARNINGS",
-    reasons: ["NO_REPOSITORY_CONNECTED"],
-    details: "Repo step skipped",
-  });
+  await saveConfiguration(
+    store,
+    { report: reporter.report, log: quiet },
+    {
+      state: "CONFIGURED_WITH_WARNINGS",
+      reasons: ["NO_REPOSITORY_CONNECTED"],
+      details: "Repo step skipped",
+    },
+  );
   assert.deepEqual(reporter.reported, ["CONFIGURED_WITH_WARNINGS"]);
   assert.deepEqual(store.data.get(CONFIGURATION_KEY), {
     state: "CONFIGURED_WITH_WARNINGS",
@@ -176,11 +213,15 @@ test("keeps the stored state when reporting fails", async () => {
   const reporter = recordingReporter(
     err({ status: 404, detail: "Failed to report state: 404" }),
   );
-  const result = await saveConfiguration(store, reporter.report, {
-    state: "NOT_CONFIGURED",
-    reasons: ["MISSING_CREDENTIALS"],
-    details: "",
-  });
+  const result = await saveConfiguration(
+    store,
+    { report: reporter.report, log: quiet },
+    {
+      state: "NOT_CONFIGURED",
+      reasons: ["MISSING_CREDENTIALS"],
+      details: "",
+    },
+  );
   assert.equal(
     result.isErr() && result.error.detail,
     "Failed to report state: 404",
@@ -190,11 +231,133 @@ test("keeps the stored state when reporting fails", async () => {
 
 test("does not report a change that is not valid", async () => {
   const reporter = recordingReporter();
-  const result = await saveConfiguration(memoryStore(), reporter.report, {
-    state: "NOT_CONFIGURED",
-    reasons: [],
-    details: "",
-  });
+  const result = await saveConfiguration(
+    memoryStore(),
+    { report: reporter.report, log: quiet },
+    {
+      state: "NOT_CONFIGURED",
+      reasons: [],
+      details: "",
+    },
+  );
   assert.equal(result.isErr(), true);
   assert.deepEqual(reporter.reported, []);
+});
+
+test("logs the configuration it retrieves", async () => {
+  const { log, records } = capturingLogger();
+  await loadConfiguration(
+    memoryStore({
+      state: "NOT_CONFIGURED",
+      reasons: ["MISSING_CREDENTIALS"],
+      details: "API key expired",
+    }),
+    log,
+  );
+  assert.equal(records.length, 1);
+  assert.deepEqual(
+    {
+      level: records[0]?.level,
+      event: records[0]?.event,
+      source: records[0]?.source,
+      state: records[0]?.state,
+      reasons: records[0]?.reasons,
+    },
+    {
+      level: "info",
+      event: "configuration.retrieved",
+      source: "stored",
+      state: "NOT_CONFIGURED",
+      reasons: ["MISSING_CREDENTIALS"],
+    },
+  );
+});
+
+test("logs that nothing was stored yet", async () => {
+  const { log, records } = capturingLogger();
+  await loadConfiguration(memoryStore(), log);
+  assert.equal(records[0]?.event, "configuration.retrieved");
+  assert.equal(records[0]?.source, "default");
+  assert.equal(records[0]?.state, "NEVER_CONFIGURED");
+});
+
+test("warns when the stored value is not valid", async () => {
+  const { log, records } = capturingLogger();
+  await loadConfiguration(
+    memoryStore({ state: "BROKEN", reasons: [], details: "" }),
+    log,
+  );
+  assert.equal(records.length, 1);
+  assert.equal(records[0]?.level, "warn");
+  assert.equal(records[0]?.event, "configuration.invalid");
+  assert.equal(records[0]?.state, "NEVER_CONFIGURED");
+});
+
+test("logs a saved configuration without its details text", async () => {
+  const { log, records } = capturingLogger();
+  const store = memoryStore({ state: "CONFIGURED", reasons: [], details: "" });
+  await saveConfiguration(
+    store,
+    { report: reportOk, log },
+    {
+      state: "NOT_CONFIGURED",
+      reasons: ["MISSING_CREDENTIALS"],
+      details: "secret-looking details",
+    },
+  );
+  const saved = records.find(
+    (record) => record.event === "configuration.saved",
+  );
+  assert.equal(saved?.level, "info");
+  assert.equal(saved?.from, "CONFIGURED");
+  assert.equal(saved?.state, "NOT_CONFIGURED");
+  assert.deepEqual(saved?.reasons, ["MISSING_CREDENTIALS"]);
+  assert.equal(saved?.detailsLength, "secret-looking details".length);
+  assert.equal(JSON.stringify(records).includes("secret-looking"), false);
+});
+
+test("warns when a change is rejected", async () => {
+  const { log, records } = capturingLogger();
+  await saveConfiguration(
+    memoryStore(),
+    { report: reportOk, log },
+    { state: "NOT_CONFIGURED", reasons: [], details: "" },
+  );
+  const rejected = records.find(
+    (record) => record.event === "configuration.rejected",
+  );
+  assert.equal(rejected?.level, "warn");
+  assert.equal(rejected?.from, "NEVER_CONFIGURED");
+  assert.equal(rejected?.requested, "NOT_CONFIGURED");
+  assert.equal(
+    rejected?.detail,
+    "Cannot change from NEVER_CONFIGURED to NOT_CONFIGURED.",
+  );
+  assert.equal(
+    records.some((record) => record.event === "configuration.saved"),
+    false,
+  );
+});
+
+test("logs an error when reporting the state fails", async () => {
+  const { log, records } = capturingLogger();
+  const reporter = recordingReporter(
+    err({ status: 404, detail: "Failed to set configuration state: 404" }),
+  );
+  await saveConfiguration(
+    memoryStore(),
+    { report: reporter.report, log },
+    { state: "CONFIGURED", reasons: [], details: "" },
+  );
+  const failed = records.find(
+    (record) => record.event === "configuration.report_failed",
+  );
+  assert.equal(failed?.level, "error");
+  assert.equal(failed?.state, "CONFIGURED");
+  assert.equal(failed?.status, 404);
+  assert.equal(failed?.detail, "Failed to set configuration state: 404");
+  assert.equal(
+    records.some((record) => record.event === "configuration.saved"),
+    false,
+  );
 });
