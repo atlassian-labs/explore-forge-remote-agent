@@ -67,8 +67,10 @@ and their agent stays active.
 The page cannot tell that case from a new installation
 (there is no read API), so it shows `NEVER_CONFIGURED` until you save a state.
 
-The resolver writes structured logs (`@forge-ahead/logging`) when the configuration is retrieved or saved:
-`configuration.retrieved`, `configuration.invalid`, `configuration.saved`, `configuration.rejected`, and `configuration.report_failed`.
+The resolver writes structured logs (`@forge-ahead/logging`)
+when the configuration is retrieved or saved:
+`configuration.retrieved`, `configuration.invalid`, `configuration.saved`,
+`configuration.rejected`, and `configuration.report_failed`.
 Records carry the state and reasons, never the details text.
 Read them with `forge logs`.
 
