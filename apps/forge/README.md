@@ -23,8 +23,7 @@ Quick Tunnel; see [DEVELOPMENT.md](../../DEVELOPMENT.md).
 ## Configuration admin page
 
 The connector sets `configuration.supportsLifecycleState: true`,
-so it uses the [Agent Configuration State API](https://developer.atlassian.com/platform/forge/apis-reference/agent-configuration-state-api/)
-(Forge Early Access Program, subject to change).
+so it uses the [Agent Configuration State API](https://developer.atlassian.com/platform/forge/apis-reference/agent-configuration-state-api/).
 A new installation starts as `NEVER_CONFIGURED`, which Atlassian sets,
 and the agent is not active until a state is reported.
 

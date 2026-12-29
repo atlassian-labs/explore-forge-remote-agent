@@ -25,7 +25,7 @@ export type ReportState = (
   state: ConfigurationState,
 ) => Promise<Result<undefined, ProblemDetails>>;
 
-// See the Agent Configuration State REST API (Forge EAP).
+// See the Agent Configuration State REST API.
 export function configurationStatePath(installationId: string): string {
   return `/forge/installation/v1/${installationId}/agent/module/${AGENT_MODULE_KEY}/configuration-state`;
 }

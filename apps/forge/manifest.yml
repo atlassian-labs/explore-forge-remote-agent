@@ -14,7 +14,7 @@ modules:
       description: Simulates a completed task to verify the A2A connection.
       productContexts:
         - jira
-      # Opts in to the Agent Configuration State API (Forge EAP): a new
+      # Opts in to the Agent Configuration State API: a new
       # installation is not active until the admin page reports CONFIGURED or
       # CONFIGURED_WITH_WARNINGS.
       configuration:
