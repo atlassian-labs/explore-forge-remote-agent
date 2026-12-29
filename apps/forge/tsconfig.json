@@ -1,7 +1,41 @@
 {
-  "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "rootDir": "src"
+    // Target Node 24 (matches manifest.yml runtime: nodejs24.x)
+    "target": "ES2022",
+    "module": "Node16",
+    "moduleResolution": "node16",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "jsx": "react-jsx",
+
+    // Emit compiled JS alongside sources (Forge reads from src/ directly)
+    "outDir": "out",
+    "rootDir": "src",
+
+    // Strict mode — the whole point of this migration
+    "strict": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+
+    // Interop with existing CJS deps
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+
+    // Source maps for debugging via forge tunnel
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+
+    // Skip checking node_modules (we trust the published .d.ts files)
+    "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "out", "static", "test", "js-export"]
 }
