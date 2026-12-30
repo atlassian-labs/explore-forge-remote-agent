@@ -5,12 +5,30 @@
   "description": "the minimum Forge App for Rovo Agent Connector has no code",
   "license": "Apache-2.0",
   "scripts": {
-    "check": "npm run lint",
+    "build:test": "rm -rf dist-test && tsc --project tsconfig.test.json",
+    "check": "npm run format:check && npm run lint && npm run lint:code && npm run typecheck && npm run test",
     "forge:deploy": "bash ../../scripts/env-var.sh 'forge deploy --approve MAJOR_VERSION_RULE --environment \"$FORGE_ENVIRONMENT\"'",
     "forge:deploy:approve-system-user-change": "bash ../../scripts/env-var.sh 'forge deploy --environment \"$FORGE_ENVIRONMENT\" --approve SYSTEM_USER_CHANGE_RULE'",
     "forge:install": "bash ../../scripts/env-var.sh 'forge install --site \"$FORGE_SITE\" --product \"$FORGE_PRODUCT\" --environment \"$FORGE_ENVIRONMENT\" --non-interactive'",
     "forge:uninstall": "bash ../../scripts/env-var.sh 'forge uninstall --site \"$FORGE_SITE\" --product \"$FORGE_PRODUCT\" --environment \"$FORGE_ENVIRONMENT\"'",
     "forge:upgrade": "bash ../../scripts/env-var.sh 'forge install --upgrade --site \"$FORGE_SITE\" --product \"$FORGE_PRODUCT\" --environment \"$FORGE_ENVIRONMENT\" --non-interactive'",
-    "lint": "bash ../../scripts/env-var.sh 'forge lint'"
+    "format": "biome format --write src test",
+    "format:check": "biome format src test",
+    "lint": "bash ../../scripts/env-var.sh 'forge lint'",
+    "lint:code": "biome lint src test",
+    "test": "npm run build:test && node --test dist-test/test/*.test.js",
+    "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.typecheck.json"
+  },
+  "dependencies": {
+    "@forge-ahead/errors": "github:ibuchanan/forge-ahead-errors",
+    "@forge-ahead/logging": "github:ibuchanan/forge-ahead-logging",
+    "@forge/api": "^8.6.1",
+    "@forge/bridge": "^7.5.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/react": "^12.6.2",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.33"
   }
 }
