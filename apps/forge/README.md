@@ -64,8 +64,10 @@ The page cannot tell that case from a new installation
 The resolver writes structured logs (`@forge-ahead/logging`)
 when the configuration is retrieved or saved:
 `configuration.retrieved`, `configuration.invalid`, `configuration.saved`,
-`configuration.rejected`, and `configuration.report_failed`.
-Records carry the state and the change, nothing else.
+`configuration.rejected`, `configuration.report_failed`,
+`configuration.save_failed`, and `configuration.report_unavailable`.
+Records carry known states and short messages.
+A requested state that is not a known state is logged as its type only.
 Read them with `forge logs`.
 
 The tests for the state rules and the API call run with

@@ -1,3 +1,4 @@
+import { route, type Route } from "@forge/api";
 import {
   ok,
   type ProblemDetails,
@@ -17,7 +18,7 @@ export interface ApiResponse {
 }
 
 export type RequestAtlassian = (
-  path: string,
+  path: Route,
   init: { method: string; headers: Record<string, string>; body: string },
 ) => Promise<ApiResponse>;
 
@@ -25,9 +26,10 @@ export type ReportState = (
   state: ConfigurationState,
 ) => Promise<Result<undefined, ProblemDetails>>;
 
-// See the Agent Configuration State REST API.
-export function configurationStatePath(installationId: string): string {
-  return `/forge/installation/v1/${installationId}/agent/module/${AGENT_MODULE_KEY}/configuration-state`;
+// See the Agent Configuration State REST API. The `route` tag rejects an
+// installation ID that would change the path.
+export function configurationStatePath(installationId: string): Route {
+  return route`/forge/installation/v1/${installationId}/agent/module/${AGENT_MODULE_KEY}/configuration-state`;
 }
 
 // The install context is `ari:cloud:{product}::site/{cloudId}`.
@@ -56,4 +58,21 @@ export function createStateReporter(
       );
     }
   };
+}
+
+// Builds the reporter for the invoking installation, or says why it cannot.
+export function reporterFor(
+  request: RequestAtlassian,
+  {
+    installationId,
+    installContext,
+  }: { installationId: string; installContext: string | undefined },
+): Result<ReportState, ProblemDetails> {
+  const cloudId = cloudIdFrom(installContext);
+  if (!cloudId) {
+    return StandardError.getOrDefault(500).error(
+      "The install context has no cloud ID.",
+    );
+  }
+  return ok(createStateReporter(request, { installationId, cloudId }));
 }

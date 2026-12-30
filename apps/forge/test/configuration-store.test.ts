@@ -177,6 +177,16 @@ test("reports the new state before storing it", async () => {
   });
 });
 
+test("keeps the state of a stored value that has extra fields", async () => {
+  const { log, records } = capturingLogger();
+  const loaded = await loadConfiguration(
+    memoryStore({ state: "CONFIGURED", reasons: ["OLD"], details: "x" }),
+    log,
+  );
+  assert.deepEqual(loaded, { state: "CONFIGURED" });
+  assert.equal(records[0]?.event, "configuration.retrieved");
+});
+
 test("keeps the stored state when reporting fails", async () => {
   const stored = { state: "CONFIGURED" };
   const store = memoryStore(stored);
@@ -249,7 +259,11 @@ test("warns when the stored value is not valid", async () => {
   assert.equal(records.length, 1);
   assert.equal(records[0]?.level, "warn");
   assert.equal(records[0]?.event, "configuration.invalid");
-  assert.equal(records[0]?.state, "NEVER_CONFIGURED");
+  assert.equal(records[0]?.fallback, "NEVER_CONFIGURED");
+  assert.equal(
+    records[0]?.detail,
+    "The stored configuration has no known state.",
+  );
 });
 
 test("logs a saved configuration without fields an older page sends", async () => {
@@ -312,6 +326,58 @@ test("logs an error when reporting the state fails", async () => {
   assert.equal(failed?.state, "CONFIGURED");
   assert.equal(failed?.status, 404);
   assert.equal(failed?.detail, "Failed to set configuration state: 404");
+  assert.equal(
+    records.some((record) => record.event === "configuration.saved"),
+    false,
+  );
+});
+
+test("logs only a marker for a requested state that is not a known state", async () => {
+  const { log, records } = capturingLogger();
+  const longState = "x".repeat(1000);
+  for (const state of [longState, { secret: "text" }, 42]) {
+    await saveConfiguration(
+      memoryStore(),
+      { report: reportOk, log },
+      { state },
+    );
+  }
+  const rejected = records.filter(
+    (record) => record.event === "configuration.rejected",
+  );
+  assert.deepEqual(
+    rejected.map((record) => record.requested),
+    ["<string>", "<object>", "<number>"],
+  );
+  assert.equal(JSON.stringify(records).includes(longState), false);
+  assert.equal(JSON.stringify(records).includes("secret"), false);
+});
+
+test("answers a problem when the state was reported but not stored", async () => {
+  const { log, records } = capturingLogger();
+  const store: KeyValueStore = {
+    get: async () => undefined,
+    set: async () => {
+      throw new Error("storage unavailable");
+    },
+  };
+  const reporter = recordingReporter();
+  const result = await saveConfiguration(
+    store,
+    { report: reporter.report, log },
+    { state: "CONFIGURED" },
+  );
+  assert.deepEqual(reporter.reported, ["CONFIGURED"]);
+  assert.equal(result.isErr() && result.error.status, 500);
+  assert.equal(
+    result.isErr() && result.error.detail,
+    "The state was reported to Jira but could not be saved: storage unavailable",
+  );
+  const failed = records.find(
+    (record) => record.event === "configuration.save_failed",
+  );
+  assert.equal(failed?.level, "error");
+  assert.equal(failed?.state, "CONFIGURED");
   assert.equal(
     records.some((record) => record.event === "configuration.saved"),
     false,

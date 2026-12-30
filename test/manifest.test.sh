@@ -6,13 +6,16 @@ manifest="$root/apps/forge/manifest.yml"
 test "$(yq -r '.modules["rovo:agentConnector"][0].protocols.agent2Agent.jsonRpcTransport.streaming' "$manifest")" = true
 
 # Forge limits every module, function, endpoint, remote, and resource key to
-# 1-23 characters from [a-zA-Z0-9_-].
+# 1-23 characters from [a-zA-Z0-9_-]. Capture the keys first so that a failing
+# yq fails the test, and require that keys were found.
+keys=$(yq -r '.. | select(tag == "!!map" and has("key")) | .key' "$manifest")
+test -n "$keys"
 while IFS= read -r key; do
 	[[ $key =~ ^[a-zA-Z0-9_-]{1,23}$ ]] || {
 		printf 'invalid manifest key: %s\n' "$key" >&2
 		exit 1
 	}
-done < <(yq -r '.. | objects | select(has("key")) | .key' "$manifest")
+done <<<"$keys"
 
 # The connector opts in to the Agent Configuration State API, and the admin page
 # reports state for the module key that the code targets.

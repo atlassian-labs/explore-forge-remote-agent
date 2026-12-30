@@ -1,13 +1,10 @@
-import { asApp, assumeTrustedRoute, getAppContext } from "@forge/api";
+import { asApp, getAppContext } from "@forge/api";
 import { kvs } from "@forge/kvs";
 import Resolver from "@forge/resolver";
+import { err } from "@forge-ahead/errors";
 import { createForgeLogger } from "@forge-ahead/logging";
 
-import {
-  cloudIdFrom,
-  createStateReporter,
-  type RequestAtlassian,
-} from "../configuration-state-api";
+import { type RequestAtlassian, reporterFor } from "../configuration-state-api";
 import {
   loadConfiguration,
   saveConfiguration,
@@ -18,18 +15,28 @@ const resolver = new Resolver();
 const log = createForgeLogger({ name: "configuration-state" });
 
 const requestAtlassian: RequestAtlassian = (path, init) =>
-  asApp().requestAtlassian(assumeTrustedRoute(path), init);
+  asApp().requestAtlassian(path, init);
 
 resolver.define("getConfiguration", () => loadConfiguration(kvs, log));
 
 resolver.define("saveConfiguration", async ({ payload, context }) => {
-  const cloudId = cloudIdFrom(context.installContext);
-  if (!cloudId) throw new Error("The install context has no cloud ID.");
-  const report = createStateReporter(requestAtlassian, {
+  const reporter = reporterFor(requestAtlassian, {
     installationId: getAppContext().installationAri.installationId,
-    cloudId,
+    installContext: context.installContext,
   });
-  return toSaveResponse(await saveConfiguration(kvs, { report, log }, payload));
+  if (reporter.isErr()) {
+    log.error(
+      {
+        event: "configuration.report_unavailable",
+        detail: reporter.error.detail,
+      },
+      "Cannot report the configuration state",
+    );
+    return toSaveResponse(err(reporter.error));
+  }
+  return toSaveResponse(
+    await saveConfiguration(kvs, { report: reporter.value, log }, payload),
+  );
 });
 
 export const handler = resolver.getDefinitions();

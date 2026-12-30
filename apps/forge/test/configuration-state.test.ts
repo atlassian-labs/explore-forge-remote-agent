@@ -127,11 +127,11 @@ test("parses a stored configuration in any state", () => {
     { state: "CONFIGURED" },
     { state: "CONFIGURED_WITH_WARNINGS" },
   ]) {
-    assert.deepEqual(parseConfiguration(stored), stored);
+    assert.deepEqual(configurationOf(parseConfiguration(stored)), stored);
   }
 });
 
-test("falls back to the default for a stored value that is not valid", () => {
+test("reports a stored value that is not valid", () => {
   for (const stored of [
     undefined,
     null,
@@ -139,7 +139,10 @@ test("falls back to the default for a stored value that is not valid", () => {
     {},
     { state: "BROKEN" },
   ]) {
-    assert.deepEqual(parseConfiguration(stored), DEFAULT_CONFIGURATION);
+    assert.equal(
+      problemOf(parseConfiguration(stored)).detail,
+      "The stored configuration has no known state.",
+    );
   }
 });
 
@@ -154,11 +157,13 @@ test("ignores fields sent by an older page", () => {
 
 test("drops the fields of a configuration stored by an older page", () => {
   assert.deepEqual(
-    parseConfiguration({
-      state: "NOT_CONFIGURED",
-      reasons: ["MISSING_CREDENTIALS"],
-      details: "API key expired",
-    }),
+    configurationOf(
+      parseConfiguration({
+        state: "NOT_CONFIGURED",
+        reasons: ["MISSING_CREDENTIALS"],
+        details: "API key expired",
+      }),
+    ),
     { state: "NOT_CONFIGURED" },
   );
 });
@@ -168,4 +173,18 @@ test("shows each state as a lozenge with its own appearance", () => {
     CONFIGURATION_STATES.map((state) => lozengeAppearanceFor(state)),
     ["neutral", "danger", "success", "warning"],
   );
+});
+
+test("keeps the message short when the state is a long string", () => {
+  const problem = problemOf(
+    validateConfiguration("CONFIGURED", { state: "x".repeat(1000) }),
+  );
+  assert.ok((problem.detail ?? "").length < 100);
+});
+
+test("names only the type when the state is not a string", () => {
+  const problem = problemOf(
+    validateConfiguration("CONFIGURED", { state: { secret: "text" } }),
+  );
+  assert.equal(problem.detail, "Unknown state: object.");
 });

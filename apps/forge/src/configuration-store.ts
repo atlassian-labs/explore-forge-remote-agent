@@ -1,9 +1,16 @@
-import { err, type ProblemDetails, type Result } from "@forge-ahead/errors";
+import {
+  err,
+  type ProblemDetails,
+  type Result,
+  StandardError,
+  toErrorMessage,
+} from "@forge-ahead/errors";
 import type { ForgeLogger } from "@forge-ahead/logging";
 import type { ReportState } from "./configuration-state-api";
 import {
   type Configuration,
   DEFAULT_CONFIGURATION,
+  isState,
   parseConfiguration,
   validateConfiguration,
 } from "./configuration-state";
@@ -34,35 +41,38 @@ export async function loadConfiguration(
   log: ForgeLogger,
 ): Promise<Configuration> {
   const stored = await store.get(CONFIGURATION_KEY);
-  const configuration = parseConfiguration(stored);
   if (stored === undefined) {
     log.info(
       {
         event: "configuration.retrieved",
         source: "default",
-        state: configuration.state,
+        state: DEFAULT_CONFIGURATION.state,
       },
       "Nothing stored yet; using the default configuration",
     );
-  } else if (configuration === DEFAULT_CONFIGURATION) {
+    return DEFAULT_CONFIGURATION;
+  }
+  const parsed = parseConfiguration(stored);
+  if (parsed.isErr()) {
     log.warn(
       {
         event: "configuration.invalid",
-        state: configuration.state,
+        fallback: DEFAULT_CONFIGURATION.state,
+        detail: parsed.error.detail,
       },
       "Stored configuration is not valid; using the default configuration",
     );
-  } else {
-    log.info(
-      {
-        event: "configuration.retrieved",
-        source: "stored",
-        state: configuration.state,
-      },
-      "Retrieved the stored configuration",
-    );
+    return DEFAULT_CONFIGURATION;
   }
-  return configuration;
+  log.info(
+    {
+      event: "configuration.retrieved",
+      source: "stored",
+      state: parsed.value.state,
+    },
+    "Retrieved the stored configuration",
+  );
+  return parsed.value;
 }
 
 export async function saveConfiguration(
@@ -98,7 +108,23 @@ export async function saveConfiguration(
     );
     return err(reported.error);
   }
-  await store.set(CONFIGURATION_KEY, result.value);
+  try {
+    await store.set(CONFIGURATION_KEY, result.value);
+  } catch (error) {
+    // Jira now has the new state but storage still has the old one.
+    const message = toErrorMessage(error);
+    log.error(
+      {
+        event: "configuration.save_failed",
+        state: result.value.state,
+        detail: message,
+      },
+      "The state was reported but could not be stored",
+    );
+    return StandardError.getOrDefault(500).error(
+      `The state was reported to Jira but could not be saved: ${message}`,
+    );
+  }
   log.info(
     {
       event: "configuration.saved",
@@ -110,8 +136,11 @@ export async function saveConfiguration(
   return result;
 }
 
-function requestedState(input: unknown): unknown {
-  return typeof input === "object" && input !== null && "state" in input
-    ? input.state
-    : undefined;
+// The payload is untrusted: log a known state, and otherwise only a marker.
+function requestedState(input: unknown): string {
+  const state =
+    typeof input === "object" && input !== null && "state" in input
+      ? input.state
+      : undefined;
+  return isState(state) ? state : `<${typeof state}>`;
 }

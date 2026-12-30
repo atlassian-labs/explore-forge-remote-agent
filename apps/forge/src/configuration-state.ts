@@ -18,8 +18,12 @@ export interface Configuration {
   state: ConfigurationState;
 }
 
+type LozengeAppearance = "neutral" | "danger" | "success" | "warning";
+
 // How the state is shown as a UI Kit lozenge.
-export function lozengeAppearanceFor(state: ConfigurationState) {
+export function lozengeAppearanceFor(
+  state: ConfigurationState,
+): LozengeAppearance {
   switch (state) {
     case "NEVER_CONFIGURED":
       return "neutral";
@@ -52,7 +56,14 @@ function invalid(message: string): Result<never, ProblemDetails> {
   return StandardError.getOrDefault(400).error(message);
 }
 
-function isState(value: unknown): value is ConfigurationState {
+// Caller input is untrusted: echo a short string, or only the type of a value
+// that is not a string, so a message cannot carry arbitrary content into a
+// response or a log.
+function shown(value: unknown): string {
+  return typeof value === "string" ? value.slice(0, 40) : typeof value;
+}
+
+export function isState(value: unknown): value is ConfigurationState {
   return CONFIGURATION_STATES.some((state) => state === value);
 }
 
@@ -65,7 +76,7 @@ export function validateConfiguration(
   }
   const { state } = input;
   if (!isState(state)) {
-    return invalid(`Unknown state: ${String(state)}.`);
+    return invalid(`Unknown state: ${shown(state)}.`);
   }
   if (state === "NEVER_CONFIGURED") {
     return invalid(
@@ -78,14 +89,17 @@ export function validateConfiguration(
   return ok({ state });
 }
 
-// A stored value can predate a schema change, so it is validated rather than
-// trusted. Fields that are no longer part of the configuration are dropped. An invalid value reads as never configured.
-export function parseConfiguration(input: unknown): Configuration {
+// A stored value can predate a schema change, so it is checked rather than
+// trusted. Only the state is kept; fields that are no longer part of the
+// configuration are dropped. The caller decides what to do with a problem.
+export function parseConfiguration(
+  input: unknown,
+): Result<Configuration, ProblemDetails> {
   const state =
     typeof input === "object" && input !== null && "state" in input
       ? input.state
       : undefined;
-  if (!isState(state)) return DEFAULT_CONFIGURATION;
-  const result = validateConfiguration(state, input);
-  return result.isOk() ? result.value : DEFAULT_CONFIGURATION;
+  return isState(state)
+    ? ok({ state })
+    : invalid("The stored configuration has no known state.");
 }
