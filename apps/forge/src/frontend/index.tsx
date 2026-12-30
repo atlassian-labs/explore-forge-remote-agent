@@ -131,13 +131,15 @@ const App = () => {
         }}
       />
       <StatusMessage status={status} />
-      <Button
-        appearance="primary"
-        isDisabled={!reachable.includes(draft.state)}
-        onClick={save}
-      >
-        Save
-      </Button>
+      <Inline>
+        <Button
+          appearance="primary"
+          isDisabled={!reachable.includes(draft.state)}
+          onClick={save}
+        >
+          Save
+        </Button>
+      </Inline>
     </Stack>
   );
 };
