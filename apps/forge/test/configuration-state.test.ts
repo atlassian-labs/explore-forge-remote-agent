@@ -7,6 +7,7 @@ import {
   CONFIGURATION_STATES,
   type Configuration,
   DEFAULT_CONFIGURATION,
+  lozengeAppearanceFor,
   parseConfiguration,
   reachableStates,
   validateConfiguration,
@@ -159,5 +160,12 @@ test("drops the fields of a configuration stored by an older page", () => {
       details: "API key expired",
     }),
     { state: "NOT_CONFIGURED" },
+  );
+});
+
+test("shows each state as a lozenge with its own appearance", () => {
+  assert.deepEqual(
+    CONFIGURATION_STATES.map((state) => lozengeAppearanceFor(state)),
+    ["neutral", "danger", "success", "warning"],
   );
 });

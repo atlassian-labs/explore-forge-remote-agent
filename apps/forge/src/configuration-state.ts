@@ -18,6 +18,20 @@ export interface Configuration {
   state: ConfigurationState;
 }
 
+// How the state is shown as a UI Kit lozenge.
+export function lozengeAppearanceFor(state: ConfigurationState) {
+  switch (state) {
+    case "NEVER_CONFIGURED":
+      return "neutral";
+    case "NOT_CONFIGURED":
+      return "danger";
+    case "CONFIGURED":
+      return "success";
+    case "CONFIGURED_WITH_WARNINGS":
+      return "warning";
+  }
+}
+
 export const DEFAULT_CONFIGURATION: Configuration = {
   state: "NEVER_CONFIGURED",
 };

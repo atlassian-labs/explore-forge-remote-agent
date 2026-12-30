@@ -1,5 +1,9 @@
 import { invoke } from "@forge/bridge";
 import ForgeReconciler, {
+  Code,
+  Inline,
+  Link,
+  Lozenge,
   RadioGroup,
   SectionMessage,
   Stack,
@@ -11,6 +15,7 @@ import React, { useEffect, useState } from "react";
 import {
   CONFIGURATION_STATES,
   type Configuration,
+  lozengeAppearanceFor,
   reachableStates,
 } from "../configuration-state";
 import type { SaveConfigurationResponse } from "../configuration-store";
@@ -80,13 +85,33 @@ const App = () => {
 
   return (
     <Stack space="space.200">
+      <Inline space="space.100" alignBlock="center">
+        <Text>Last reported state:</Text>
+        <Lozenge appearance={lozengeAppearanceFor(saved.state)} isBold>
+          {saved.state}
+        </Lozenge>
+      </Inline>
       <Text>
-        Last reported state: {saved.state}. Saving reports the state to Jira
-        through the Agent Configuration State API. A new agent starts as
-        NEVER_CONFIGURED, which Atlassian sets and nobody can report. From there
-        it can only move to CONFIGURED or CONFIGURED_WITH_WARNINGS. After that
-        it moves between NOT_CONFIGURED, CONFIGURED, and
-        CONFIGURED_WITH_WARNINGS.
+        The state changes through the{" "}
+        <Code>
+          {
+            "PUT /forge/installation/v1/{installationId}/agent/module/{moduleKey}/configuration-state"
+          }
+        </Code>{" "}
+        API, and saving this page calls it. For the details, read the{" "}
+        <Link
+          href="https://developer.atlassian.com/platform/forge/apis-reference/agent-configuration-state-api/"
+          openNewTab
+        >
+          Agent Configuration State API documentation
+        </Link>
+        .
+      </Text>
+      <Text>
+        A new agent starts as NEVER_CONFIGURED, which Atlassian sets and nobody
+        can report. From there it can only move to CONFIGURED or
+        CONFIGURED_WITH_WARNINGS. After that it moves between NOT_CONFIGURED,
+        CONFIGURED, and CONFIGURED_WITH_WARNINGS.
       </Text>
       <Text weight="bold">configurationState</Text>
       <RadioGroup
